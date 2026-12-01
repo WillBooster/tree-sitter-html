@@ -42,6 +42,31 @@ test('parses complete named and numeric character-reference ranges', () => {
   }
 });
 
+test('distinguishes text ampersands from complete and legacy character references', () => {
+  const parser = new Parser().setLanguage(language);
+  try {
+    const content = '?a=1&b=2&amp;c=3 &notit; &notin; &CounterClockwiseContourIntegral';
+    for (const tag of ['p', 'title', 'textarea']) {
+      const source = `<${tag}>${content}</${tag}><br>`;
+      const tree = parser.parse(source)!;
+      try {
+        expect(tree.rootNode.hasError, source).toBe(false);
+        expect(tree.rootNode.descendantsOfType('entity').map((node) => node.text)).toEqual([
+          '&amp;',
+          '&not',
+          '&notin;',
+        ]);
+        expect(tree.rootNode.firstNamedChild?.text).toBe(`<${tag}>${content}</${tag}>`);
+        expect(tree.rootNode.lastNamedChild?.text).toBe('<br>');
+      } finally {
+        tree.delete();
+      }
+    }
+  } finally {
+    parser.delete();
+  }
+});
+
 test('keeps incomplete numeric prefixes and raw element content out of entity nodes', () => {
   const parser = new Parser().setLanguage(language);
   try {

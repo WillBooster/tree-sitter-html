@@ -35,6 +35,7 @@ module.exports = grammar({
     $._discarded_start_tag,
     $._missing_start_tag_end,
     $._void_start_tag_name,
+    $.entity,
   ],
 
   rules: {
@@ -162,8 +163,6 @@ module.exports = grammar({
         $._attribute_ampersand,
       )),
     ),
-
-    entity: _ => token(/&(#([xX][0-9a-fA-F]+|[0-9]+)|[A-Za-z][A-Za-z0-9]*);?/),
 
     singlequoted_attribute_value: $ => seq('\'', optional(alias(repeat1(choice(
       alias($._attribute_entity, $.entity),

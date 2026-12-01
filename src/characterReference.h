@@ -1,13 +1,15 @@
-#ifndef TREE_SITTER_HTML_ATTRIBUTE_ENTITY_H_
-#define TREE_SITTER_HTML_ATTRIBUTE_ENTITY_H_
+#ifndef TREE_SITTER_HTML_CHARACTER_REFERENCE_H_
+#define TREE_SITTER_HTML_CHARACTER_REFERENCE_H_
 
 #include "tree_sitter/parser.h"
 #include "entities.h"
 
 #include <string.h>
 
-static bool scan_numeric_attribute_entity(TSLexer *lexer);
-static bool scan_named_attribute_entity(TSLexer *lexer);
+static bool scan_character_reference(TSLexer *lexer, bool attribute);
+static bool scan_numeric_reference(TSLexer *lexer);
+static bool scan_named_reference(TSLexer *lexer, bool attribute);
+static bool mark_named_reference(TSLexer *lexer, const char *name, unsigned length, bool attribute);
 static bool find_html_entity(const char *name, unsigned length, bool *legacy);
 static int compare_entity_suffix(const char *left, unsigned left_length, const char *right, unsigned right_length);
 static bool html_entity_alpha(int32_t character);
@@ -16,19 +18,26 @@ static bool html_entity_digit(int32_t character, bool hexadecimal);
 static bool scan_attribute_entity(TSLexer *lexer, TSSymbol symbol, TSSymbol ampersand) {
     lexer->advance(lexer, false);
     lexer->mark_end(lexer);
-    bool matched = lexer->lookahead == '#' ? scan_numeric_attribute_entity(lexer)
-                                           : scan_named_attribute_entity(lexer);
-    if (matched && lexer->lookahead == ';') {
-        lexer->advance(lexer, false);
-    }
-    if (matched) {
-        lexer->mark_end(lexer);
-    }
-    lexer->result_symbol = matched ? symbol : ampersand;
+    lexer->result_symbol = scan_character_reference(lexer, true) ? symbol : ampersand;
     return true;
 }
 
-static bool scan_numeric_attribute_entity(TSLexer *lexer) {
+static bool scan_text_entity(TSLexer *lexer, TSSymbol symbol) {
+    lexer->advance(lexer, false);
+    if (!scan_character_reference(lexer, false)) return false;
+    lexer->result_symbol = symbol;
+    return true;
+}
+
+static bool scan_character_reference(TSLexer *lexer, bool attribute) {
+    if (lexer->lookahead != '#') return scan_named_reference(lexer, attribute);
+    if (!scan_numeric_reference(lexer)) return false;
+    if (lexer->lookahead == ';') lexer->advance(lexer, false);
+    lexer->mark_end(lexer);
+    return true;
+}
+
+static bool scan_numeric_reference(TSLexer *lexer) {
     lexer->advance(lexer, false);
     bool hexadecimal = lexer->lookahead == 'x' || lexer->lookahead == 'X';
     if (hexadecimal) {
@@ -42,24 +51,32 @@ static bool scan_numeric_attribute_entity(TSLexer *lexer) {
     return has_digits;
 }
 
-static bool scan_named_attribute_entity(TSLexer *lexer) {
-    if (!html_entity_alpha(lexer->lookahead)) {
-        return false;
-    }
+static bool scan_named_reference(TSLexer *lexer, bool attribute) {
+    if (!html_entity_alpha(lexer->lookahead)) return false;
     char name[HTML_ENTITY_NAME_MAX_LENGTH];
-    unsigned length = 0;
-    do {
-        if (length == HTML_ENTITY_NAME_MAX_LENGTH) {
-            return false;
-        }
+    bool matched = false;
+    for (unsigned length = 0; length < sizeof(name);) {
         name[length++] = (char)lexer->lookahead;
         lexer->advance(lexer, false);
-    } while (html_entity_alpha(lexer->lookahead) ||
-             (lexer->lookahead >= '0' && lexer->lookahead <= '9'));
+        bool continues = html_entity_alpha(lexer->lookahead) || html_entity_digit(lexer->lookahead, false);
+        if ((!attribute || !continues) && mark_named_reference(lexer, name, length, attribute)) {
+            matched = true;
+        }
+        if (!continues) break;
+    }
+    return matched;
+}
 
+static bool mark_named_reference(TSLexer *lexer, const char *name, unsigned length, bool attribute) {
     bool legacy = false;
-    return find_html_entity(name, length, &legacy) &&
-           (lexer->lookahead == ';' || (legacy && lexer->lookahead != '='));
+    if (!find_html_entity(name, length, &legacy)) return false;
+    if (lexer->lookahead == ';') {
+        lexer->advance(lexer, false);
+    } else if (!legacy || (attribute && lexer->lookahead == '=')) {
+        return false;
+    }
+    lexer->mark_end(lexer);
+    return true;
 }
 
 static bool find_html_entity(const char *name, unsigned length, bool *legacy) {

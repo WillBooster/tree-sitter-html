@@ -579,13 +579,6 @@
         }
       ]
     },
-    "entity": {
-      "type": "TOKEN",
-      "content": {
-        "type": "PATTERN",
-        "value": "&(#([xX][0-9a-fA-F]+|[0-9]+)|[A-Za-z][A-Za-z0-9]*);?"
-      }
-    },
     "singlequoted_attribute_value": {
       "type": "SEQ",
       "members": [
@@ -790,6 +783,10 @@
     {
       "type": "SYMBOL",
       "name": "_void_start_tag_name"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "entity"
     }
   ],
   "inline": [],

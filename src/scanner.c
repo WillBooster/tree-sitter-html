@@ -1,7 +1,7 @@
 // code-gauge-allow-file fileNcss -- The external scanner state machines form one cohesive module; splitting unrelated routines would only relocate this size.
 #include "tag.h"
 #include "tree_sitter/parser.h"
-#include "attributeEntity.h"
+#include "characterReference.h"
 #include "tagAttributes.h"
 
 enum TokenType {
@@ -24,6 +24,7 @@ enum TokenType {
     DISCARDED_START_TAG,
     MISSING_START_TAG_END,
     VOID_START_TAG_NAME,
+    TEXT_ENTITY,
 };
 
 typedef enum { NAMESPACE_HTML, NAMESPACE_SVG, NAMESPACE_MATH, NAMESPACE_MATH_ANNOTATION } Namespace;
@@ -692,6 +693,10 @@ static bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols) {
     bool in_content = !accepts_start_tag(valid_symbols) && !valid_symbols[END_TAG_NAME];
     if (valid_symbols[RAW_TEXT] && in_content) {
         return scan_raw_text(scanner, lexer);
+    }
+
+    if (valid_symbols[TEXT_ENTITY] && in_content && lexer->lookahead == '&') {
+        return scan_text_entity(lexer, TEXT_ENTITY);
     }
 
     ElementTextMode mode;
