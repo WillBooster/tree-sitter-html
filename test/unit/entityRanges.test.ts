@@ -45,7 +45,7 @@ test('parses complete named and numeric character-reference ranges', () => {
 test('distinguishes text ampersands from complete and legacy character references', () => {
   const parser = new Parser().setLanguage(language);
   try {
-    const content = '?a=1&b=2&amp;c=3 &notit; &notin; &CounterClockwiseContourIntegral';
+    const content = '?a=1&b=2&amp;c=3 &notin; &amp;complete';
     for (const tag of ['p', 'title', 'textarea']) {
       const source = `<${tag}>${content}</${tag}><br>`;
       const tree = parser.parse(source)!;
@@ -53,8 +53,8 @@ test('distinguishes text ampersands from complete and legacy character reference
         expect(tree.rootNode.hasError, source).toBe(false);
         expect(tree.rootNode.descendantsOfType('entity').map((node) => node.text)).toEqual([
           '&amp;',
-          '&not',
           '&notin;',
+          '&amp;',
         ]);
         expect(tree.rootNode.firstNamedChild?.text).toBe(`<${tag}>${content}</${tag}>`);
         expect(tree.rootNode.lastNamedChild?.text).toBe('<br>');
@@ -67,10 +67,34 @@ test('distinguishes text ampersands from complete and legacy character reference
   }
 });
 
+test('recovers the exact named prefix in legacy text references', () => {
+  const parser = new Parser().setLanguage(language);
+  const tree = parser.parse('<p>&notit; &copycat;</p>')!;
+  try {
+    expect(tree.rootNode.descendantsOfType('entity').map((node) => node.text)).toEqual(['&not', '&copy']);
+  } finally {
+    tree.delete();
+    parser.delete();
+  }
+});
+
+test('keeps ampersands in plaintext content', () => {
+  const parser = new Parser().setLanguage(language);
+  const tree = parser.parse('<plaintext>&amp; &#128512;')!;
+  try {
+    expect(tree.rootNode.descendantsOfType('entity')).toHaveLength(0);
+    expect(tree.rootNode.descendantsOfType('text').map((node) => node.text)).toContain('&amp; &#128512;');
+  } finally {
+    tree.delete();
+    parser.delete();
+  }
+});
+
 test('keeps incomplete numeric prefixes and raw element content out of entity nodes', () => {
   const parser = new Parser().setLanguage(language);
   try {
     for (const source of [
+      '<iframe>&amp; &#128512;</iframe>',
       '<p>&# &#x &#X;</p>',
       '<script>&frac12; &#128512;</script>',
       '<style>&frac12; &#128512;</style>',

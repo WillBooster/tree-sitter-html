@@ -674,6 +674,7 @@ static bool accepts_start_tag(const bool *valid_symbols) {
     return valid_symbols[START_TAG_NAME] || valid_symbols[VOID_START_TAG_NAME];
 }
 
+// code-gauge-allow functionCognitiveComplexity -- Dispatch order keeps implicit closes, raw and ordinary text, and tag tokens in their required order.
 static bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols) {
     if (valid_symbols[IMPLICIT_END_TAG] && !valid_symbols[SELF_CLOSING_TAG_DELIMITER] &&
         top_tag(scanner) && tag_is_void(top_tag(scanner)) && in_html_namespace(scanner)) {
@@ -695,12 +696,13 @@ static bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols) {
         return scan_raw_text(scanner, lexer);
     }
 
-    if (valid_symbols[TEXT_ENTITY] && in_content && lexer->lookahead == '&') {
+    ElementTextMode mode = in_content ? element_text_mode(scanner) : ELEMENT_TEXT_NONE;
+    if (valid_symbols[TEXT_ENTITY] && in_content && lexer->lookahead == '&' &&
+        (mode == ELEMENT_TEXT_NONE || mode == ELEMENT_TEXT_RCDATA)) {
         return scan_text_entity(lexer, TEXT_ENTITY);
     }
 
-    ElementTextMode mode;
-    if (valid_symbols[ELEMENT_TEXT] && in_content && (mode = element_text_mode(scanner)) != ELEMENT_TEXT_NONE) {
+    if (valid_symbols[ELEMENT_TEXT] && mode != ELEMENT_TEXT_NONE) {
         return scan_element_text(scanner, lexer, mode, valid_symbols[IMPLICIT_END_TAG]);
     }
 

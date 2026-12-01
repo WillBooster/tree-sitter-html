@@ -6,7 +6,7 @@
       "camelcase": "HTML",
       "scope": "source.html",
       "path": ".",
-      "external-files": ["src/tag.h", "src/attributeEntity.h", "src/entities.h"],
+      "external-files": ["src/tag.h", "src/characterReference.h", "src/entities.h"],
       "file-types": ["html"],
       "injection-regex": "html"
     }
