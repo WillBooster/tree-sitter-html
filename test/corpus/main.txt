@@ -551,6 +551,24 @@ Omitted end tags for html and head
       (text))))
 
 ==================================
+Omitted head end tag before body elements
+==================================
+<!doctype html><html><head><title>T</title><body>B</body></html>
+
+---
+
+(document
+  (doctype (doctype_value))
+  (element
+    (start_tag (tag_name))
+    (element
+      (start_tag (tag_name))
+      (element (start_tag (tag_name)) (text) (end_tag (tag_name))))
+    (element (start_tag (tag_name)) (text) (end_tag (tag_name)))
+    (end_tag (tag_name)))
+  (text))
+
+==================================
 Greater-than signs in text
 ==================================
 <p>2 > 1</p><p>></p><p>> leading</p><p>trailing ></p><p>a&gt;b > c</p>
