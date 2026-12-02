@@ -307,6 +307,11 @@ static const bool TAG_TYPES_DISALLOWED_IN_PARAGRAPHS[END_] = {
     [SECTION] = true,
 };
 
+static const bool TAG_TYPES_ALLOWED_IN_HEAD[END_] = {
+    [BASE] = true,     [BASEFONT] = true, [BGSOUND] = true, [LINK] = true,     [META] = true,
+    [NOSCRIPT] = true, [SCRIPT] = true,   [STYLE] = true,   [TEMPLATE] = true, [TITLE] = true,
+};
+
 static const bool TAG_TYPES_FOREIGN_BREAKOUT[END_] = {
     [B] = true,          [BLOCKQUOTE] = true, [BODY] = true,  [BR] = true,     [CODE] = true,
     [DD] = true,         [DIV] = true,        [DL] = true,    [DT] = true,     [EM] = true,
@@ -474,6 +479,9 @@ static bool tag_can_contain(Tag *self, const Tag *other) {
     TagType child = other->type;
 
     switch (self->type) {
+        case HEAD:
+            return TAG_TYPES_ALLOWED_IN_HEAD[child] || (child == CUSTOM && TAG_CUSTOM_EQ(other, "NOFRAMES"));
+
         case LI:
             return child != LI;
 

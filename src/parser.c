@@ -385,19 +385,19 @@ static const TSLexerMode ts_lex_modes[] = {
   [11] = {.lex_state = 0, .lex_state_after_extra = 0, .external_lex_state = 9, .external_lex_state_after_extra = 9, .reserved_word_set_id = 0},
   [12] = {.lex_state = 2, .lex_state_after_extra = 2, .external_lex_state = 5, .external_lex_state_after_extra = 5, .reserved_word_set_id = 0},
   [13] = {.lex_state = 0, .lex_state_after_extra = 0, .external_lex_state = 14, .external_lex_state_after_extra = 14, .reserved_word_set_id = 0},
-  [14] = {.lex_state = 6, .lex_state_after_extra = 8, .external_lex_state = 7, .external_lex_state_after_extra = 7, .reserved_word_set_id = 0},
-  [15] = {.lex_state = 5, .lex_state_after_extra = 5, .external_lex_state = 0, .external_lex_state_after_extra = 0, .reserved_word_set_id = 0},
+  [14] = {.lex_state = 5, .lex_state_after_extra = 5, .external_lex_state = 0, .external_lex_state_after_extra = 0, .reserved_word_set_id = 0},
+  [15] = {.lex_state = 6, .lex_state_after_extra = 8, .external_lex_state = 7, .external_lex_state_after_extra = 7, .reserved_word_set_id = 0},
   [16] = {.lex_state = 0, .lex_state_after_extra = 0, .external_lex_state = 13, .external_lex_state_after_extra = 13, .reserved_word_set_id = 0},
 };
 
 static const uint8_t ts_lex_mode_ids[STATE_COUNT] = {
   0, 1, 2, 2, 2, 2, 3, 4, 2, 2, 1, 5, 1, 3, 4, 1, 
-  1, 5, 6, 2, 4, 7, 2, 2, 6, 5, 4, 8, 9, 4, 10, 9, 
+  1, 5, 6, 2, 2, 4, 7, 2, 6, 5, 4, 8, 9, 4, 10, 9, 
   4, 9, 1, 4, 11, 11, 7, 1, 12, 4, 2, 13, 5, 2, 4, 4, 
-  7, 1, 5, 4, 7, 1, 4, 7, 2, 1, 2, 4, 11, 11, 7, 1, 
-  14, 14, 14, 15, 5, 15, 5, 12, 12, 9, 2, 4, 14, 4, 4, 1, 
+  7, 1, 5, 4, 7, 1, 4, 7, 2, 1, 1, 2, 4, 11, 11, 7, 
+  14, 5, 14, 5, 15, 15, 15, 12, 12, 9, 2, 4, 15, 4, 4, 1, 
   1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 
-  2, 2, 4, 4, 11, 11, 4, 15, 7, 7, 11, 11, 15, 5, 16, 5, 
+  2, 2, 4, 4, 11, 11, 4, 14, 7, 7, 11, 11, 14, 5, 16, 5, 
   5, 16, 10, 5, 
 };
 
@@ -515,24 +515,24 @@ static const uint16_t ts_parse_table[LARGE_STATE_COUNT][TOKEN_COUNT] = {
 
 static const uint16_t ts_small_parse_table[] = {
   [0] =
-    11, 8, 68, 8, 8, 8, 8, 8, 5, 100, 101, 88, 3, 8, 46, 29, 
-    29, 29, 8, 67, 46, 71, 64, 31, 
+    11, 8, 65, 8, 8, 8, 8, 8, 5, 100, 101, 88, 3, 8, 46, 29, 
+    29, 29, 8, 64, 46, 71, 68, 31, 
   [24] =
-    22438, 38936, 50024, 26696, 0, 0, 7085, 0, 5052, 0, 26, 0, 
+    22438, 38952, 50024, 53320, 0, 0, 7125, 0, 5052, 0, 26, 0, 
   [36] =
     122, 0, 148, 24576, 152, 0, 178, 32768, 197, 0, 243, 0, 292, 0, 330, 0, 
-    371, 32768, 421, 0, 454, 32768, 504, 24576, 546, 24576, 525, 32768, 569, 32768, 587, 32768, 
-    595, 32768, 616, 24576, 626, 24576, 655, 49152, 666, 49152, 626, 24576, 626, 24576, 738, 49152, 
-    755, 32768, 763, 32768, 782, 32768, 803, 32768, 811, 32768, 820, 24576, 838, 32768, 849, 32768, 
+    371, 32768, 421, 0, 461, 32768, 504, 24576, 546, 24576, 525, 32768, 569, 32768, 587, 32768, 
+    595, 32768, 616, 24576, 626, 24576, 655, 49152, 666, 49152, 626, 24576, 626, 24576, 745, 49152, 
+    762, 32768, 770, 32768, 778, 32768, 787, 24576, 803, 32768, 824, 32768, 838, 32768, 849, 32768, 
     861, 32768, 626, 24576, 887, 24576, 626, 24576, 626, 24576, 1056, 32768, 1066, 32768, 1080, 32768, 
     1088, 32768, 1096, 32768, 1111, 32768, 
   [122] =
-    6, 11, 1, 36, 19, 1, 44, 37, 1, 45, 61, 1, 46, 87, 1, 47, 
+    6, 11, 1, 36, 19, 1, 44, 37, 1, 45, 62, 1, 46, 87, 1, 47, 
     10, 8, 37, 39, 40, 41, 42, 43, 49, 54, 
   [148] =
     2, 2, 65440, 67, 
   [152] =
-    6, 58, 1, 48, 88, 1, 47, 100, 1, 45, 101, 1, 46, 65535, 1, 44, 
+    6, 59, 1, 48, 88, 1, 47, 100, 1, 45, 101, 1, 46, 65535, 1, 44, 
     2, 8, 37, 39, 40, 41, 42, 43, 49, 54, 
   [178] =
     2, 50, 41, 56, 41, 
@@ -555,7 +555,7 @@ static const uint16_t ts_small_parse_table[] = {
     11, 0, 32797, 1, 3, 5, 4, 6, 30, 8, 6, 16, 32798, 24, 32798, 25, 
     32798, 26, 32798, 27, 32775, 35, 32798, 
   [292] =
-    5, 19, 1, 44, 37, 1, 45, 61, 1, 46, 87, 1, 47, 12, 8, 37, 
+    5, 19, 1, 44, 37, 1, 45, 62, 1, 46, 87, 1, 47, 12, 8, 37, 
     39, 40, 41, 42, 43, 49, 54, 
   [315] =
     1, 0, 32799, 
@@ -564,7 +564,7 @@ static const uint16_t ts_small_parse_table[] = {
   [323] =
     2, 26, 183, 0, 32794, 318, 0, 
   [330] =
-    5, 19, 1, 44, 37, 1, 45, 61, 1, 46, 87, 1, 47, 65535, 8, 37, 
+    5, 19, 1, 44, 37, 1, 45, 62, 1, 46, 87, 1, 47, 65535, 8, 37, 
     39, 40, 41, 42, 43, 49, 54, 
   [353] =
     5, 17, 32800, 18, 32787, 19, 32788, 32, 32801, 34, 32802, 
@@ -587,15 +587,15 @@ static const uint16_t ts_small_parse_table[] = {
     6, 5, 1, 44, 79, 1, 48, 88, 1, 47, 100, 1, 45, 101, 1, 46, 
     9, 8, 37, 39, 40, 41, 42, 43, 49, 54, 
   [447] =
-    3, 2, 32810, 7, 32811, 10, 32793, 
-  [454] =
-    2, 50, 54, 56, 54, 
-  [459] =
-    1, 22, 32812, 
-  [462] =
-    2, 45, 183, 0, 32813, 186, 0, 
-  [469] =
     2, 36, 183, 0, 32804, 186, 0, 
+  [454] =
+    3, 2, 32810, 7, 32811, 10, 32793, 
+  [461] =
+    2, 50, 54, 56, 54, 
+  [466] =
+    1, 22, 32812, 
+  [469] =
+    2, 45, 183, 0, 32813, 186, 0, 
   [476] =
     2, 20, 32814, 21, 32807, 
   [481] =
@@ -685,45 +685,45 @@ static const uint16_t ts_small_parse_table[] = {
   [717] =
     2, 84, 183, 0, 32852, 318, 0, 
   [724] =
-    2, 85, 183, 0, 32853, 186, 0, 
+    2, 85, 183, 0, 32853, 318, 0, 
   [731] =
-    3, 2, 32854, 7, 32854, 10, 32793, 
+    2, 86, 183, 0, 32854, 186, 0, 
   [738] =
+    3, 2, 32855, 7, 32855, 10, 32793, 
+  [745] =
     1, 99, 626, 0, 
-  [742] =
-    1, 32855, 3, 8, 22, 23, 
-  [748] =
-    3, 8, 32830, 22, 32856, 23, 32857, 
+  [749] =
+    1, 32856, 3, 8, 22, 23, 
   [755] =
+    3, 8, 32830, 22, 32857, 23, 32858, 
+  [762] =
     1, 48, 81, 
-  [758] =
-    2, 8, 32830, 22, 32858, 
-  [763] =
+  [765] =
+    2, 8, 32830, 22, 32859, 
+  [770] =
     1, 48, 57, 
-  [766] =
-    2, 91, 183, 0, 32859, 318, 0, 
   [773] =
-    4, 12, 92, 13, 32861, 28, 32861, 30, 32861, 
-  [782] =
-    1, 58, 66, 
-  [785] =
-    4, 12, 94, 13, 32862, 28, 32862, 30, 32862, 
-  [794] =
-    4, 12, 95, 13, 32863, 28, 32863, 30, 32863, 
-  [803] =
-    1, 58, 65535, 
-  [806] =
-    2, 2, 96, 4, 32865, 
-  [811] =
+    2, 2, 92, 4, 32861, 
+  [778] =
     1, 55, 103, 
-  [814] =
-    1, 2, 32866, 
-  [817] =
-    1, 4, 32867, 
-  [820] =
+  [781] =
+    1, 2, 32862, 
+  [784] =
+    1, 4, 32863, 
+  [787] =
     2, 2, 64, 128, 
+  [791] =
+    1, 3, 32864, 
+  [794] =
+    4, 12, 97, 13, 32866, 28, 32866, 30, 32866, 
+  [803] =
+    1, 58, 70, 
+  [806] =
+    4, 12, 99, 13, 32867, 28, 32867, 30, 32867, 
+  [815] =
+    4, 12, 100, 13, 32868, 28, 32868, 30, 32868, 
   [824] =
-    1, 3, 32868, 
+    1, 58, 65535, 
   [827] =
     2, 32869, 3, 2, 7, 10, 32870, 3, 28, 30, 31, 
   [838] =
@@ -743,7 +743,7 @@ static const uint16_t ts_small_parse_table[] = {
   [871] =
     3, 2, 32837, 7, 32874, 10, 32793, 
   [878] =
-    4, 12, 107, 13, 32861, 28, 32861, 30, 32861, 
+    4, 12, 107, 13, 32866, 28, 32866, 30, 32866, 
   [887] =
     3, 1, 1024, 
   [890] =
@@ -751,7 +751,7 @@ static const uint16_t ts_small_parse_table[] = {
   [896] =
     1, 32877, 3, 2, 7, 10, 
   [902] =
-    2, 85, 183, 0, 32853, 318, 0, 
+    2, 86, 183, 0, 32854, 318, 0, 
   [909] =
     2, 110, 183, 0, 32878, 318, 0, 
   [916] =
@@ -785,7 +785,7 @@ static const uint16_t ts_small_parse_table[] = {
   [1014] =
     2, 84, 183, 0, 32852, 186, 0, 
   [1021] =
-    2, 91, 183, 0, 32859, 186, 0, 
+    2, 85, 183, 0, 32853, 186, 0, 
   [1028] =
     2, 114, 183, 0, 32882, 186, 0, 
   [1035] =
@@ -819,7 +819,7 @@ static const uint16_t ts_small_parse_table[] = {
   [1105] =
     1, 32897, 3, 8, 22, 23, 
   [1111] =
-    2, 38, 112, 55, 67, 
+    2, 38, 112, 55, 64, 
   [1116] =
     1, 2, 32898, 
   [1119] =
@@ -849,9 +849,9 @@ static const uint32_t ts_small_parse_table_map[] = {
   [SMALL_STATE(17)] = 2147484038,
   [SMALL_STATE(18)] = 2147484041,
   [SMALL_STATE(19)] = 2147484046,
-  [SMALL_STATE(20)] = 2147484095,
-  [SMALL_STATE(21)] = 2147484107,
-  [SMALL_STATE(22)] = 3221225934,
+  [SMALL_STATE(20)] = 3221225919,
+  [SMALL_STATE(21)] = 2147484102,
+  [SMALL_STATE(22)] = 2147484114,
   [SMALL_STATE(23)] = 3221225941,
   [SMALL_STATE(24)] = 2147484124,
   [SMALL_STATE(25)] = 2147484129,
@@ -888,18 +888,18 @@ static const uint32_t ts_small_parse_table_map[] = {
   [SMALL_STATE(56)] = 3221226182,
   [SMALL_STATE(57)] = 3221226189,
   [SMALL_STATE(58)] = 3221226196,
-  [SMALL_STATE(59)] = 2147484379,
-  [SMALL_STATE(60)] = 742,
-  [SMALL_STATE(61)] = 2147484396,
-  [SMALL_STATE(62)] = 2147484406,
-  [SMALL_STATE(63)] = 3221226238,
+  [SMALL_STATE(59)] = 3221226203,
+  [SMALL_STATE(60)] = 2147484386,
+  [SMALL_STATE(61)] = 749,
+  [SMALL_STATE(62)] = 2147484403,
+  [SMALL_STATE(63)] = 2147484413,
   [SMALL_STATE(64)] = 2147484421,
-  [SMALL_STATE(65)] = 2147484433,
-  [SMALL_STATE(66)] = 2147484442,
-  [SMALL_STATE(67)] = 2147484454,
-  [SMALL_STATE(68)] = 2147484462,
-  [SMALL_STATE(69)] = 2147484465,
-  [SMALL_STATE(70)] = 2147484472,
+  [SMALL_STATE(65)] = 2147484429,
+  [SMALL_STATE(66)] = 2147484432,
+  [SMALL_STATE(67)] = 2147484439,
+  [SMALL_STATE(68)] = 2147484442,
+  [SMALL_STATE(69)] = 2147484454,
+  [SMALL_STATE(70)] = 2147484463,
   [SMALL_STATE(71)] = 827,
   [SMALL_STATE(72)] = 3221226317,
   [SMALL_STATE(73)] = 2147484500,
@@ -937,7 +937,7 @@ static const uint32_t ts_small_parse_table_map[] = {
   [SMALL_STATE(105)] = 2147484739,
   [SMALL_STATE(106)] = 1099,
   [SMALL_STATE(107)] = 1105,
-  [SMALL_STATE(108)] = 2147484465,
+  [SMALL_STATE(108)] = 2147484432,
   [SMALL_STATE(109)] = 2147484764,
   [SMALL_STATE(110)] = 2147484767,
   [SMALL_STATE(111)] = 2147484770,
@@ -951,7 +951,7 @@ static const uint32_t ts_parse_actions[] = {
   [0] = ACTION_LIST(0),
   [1] = ACTION_LIST(1) | RECOVER(),
   [2] = ACTION_LIST(1) | REDUCE(136),
-  [3] = ACTION_LIST(1) | SHIFT(70),
+  [3] = ACTION_LIST(1) | SHIFT(67),
   [4] = ACTION_LIST(1) | SHIFT(13),
   [5] = ACTION_LIST(1) | SHIFT(10),
   [6] = ACTION_LIST(1) | SHIFT(43),
@@ -965,12 +965,12 @@ static const uint32_t ts_parse_actions[] = {
   [14] = ACTION_LIST(1) | REDUCE(138),
   [15] = ACTION_LIST(1) | REDUCE(140),
   [16] = ACTION_LIST(1) | SHIFT(2),
-  [17] = ACTION_LIST(1) | SHIFT(58),
+  [17] = ACTION_LIST(1) | SHIFT(59),
   [18] = ACTION_LIST(1) | SHIFT(7),
   [19] = ACTION_LIST(1) | SHIFT(35),
-  [20] = ACTION_LIST(1) | SHIFT(59),
+  [20] = ACTION_LIST(1) | SHIFT(60),
   [21] = ACTION_LIST(1) | SHIFT(110),
-  [22] = ACTION_LIST(1) | SHIFT(20),
+  [22] = ACTION_LIST(1) | SHIFT(21),
   [23] = ACTION_LIST(1) | SHIFT(4),
   [24] = ACTION_LIST(1) | SHIFT(92),
   [25] = ACTION_LIST(1) | SHIFT(26),
@@ -990,12 +990,12 @@ static const uint32_t ts_parse_actions[] = {
   [39] = ACTION_LIST(1) | SHIFT(50),
   [40] = ACTION_LIST(1) | SHIFT(9),
   [41] = ACTION_LIST(1) | SHIFT(79),
-  [42] = ACTION_LIST(1) | SHIFT(21),
+  [42] = ACTION_LIST(1) | SHIFT(22),
   [43] = ACTION_LIST(1) | SHIFT(74),
-  [44] = ACTION_LIST(1) | SHIFT(22),
+  [44] = ACTION_LIST(1) | SHIFT(23),
   [45] = ACTION_LIST(1) | REDUCE(148),
   [46] = ACTION_LIST(1) | SHIFT(25),
-  [47] = ACTION_LIST(1) | SHIFT(23),
+  [47] = ACTION_LIST(1) | SHIFT(20),
   [48] = ACTION_LIST(1) | REDUCE(150),
   [49] = ACTION_LIST(1) | SHIFT(27),
   [50] = ACTION_LIST(1) | SHIFT(40),
@@ -1034,21 +1034,21 @@ static const uint32_t ts_parse_actions[] = {
   [83] = ACTION_LIST(1) | SHIFT(56),
   [84] = ACTION_LIST(1) | REDUCE(172),
   [85] = ACTION_LIST(1) | REDUCE(174),
-  [86] = ACTION_LIST(1) | SHIFT(60),
-  [87] = ACTION_LIST(1) | REDUCE(176),
-  [88] = ACTION_LIST(1) | SHIFT(81),
-  [89] = ACTION_LIST(1) | SHIFT(62),
-  [90] = ACTION_LIST(1) | SHIFT(57),
-  [91] = ACTION_LIST(1) | REDUCE(178),
-  [92] = ACTION_LIST(1) | SHIFT(78),
-  [93] = ACTION_LIST(1) | SHIFT(65),
-  [94] = ACTION_LIST(1) | REDUCE(180),
-  [95] = ACTION_LIST(1) | REDUCE(182),
-  [96] = ACTION_LIST(1) | REDUCE(184),
-  [97] = ACTION_LIST(1) | SHIFT(103),
-  [98] = ACTION_LIST(1) | SHIFT(63),
-  [99] = ACTION_LIST(1) | SHIFT(67),
-  [100] = ACTION_LIST(1) | SHIFT(69),
+  [86] = ACTION_LIST(1) | REDUCE(176),
+  [87] = ACTION_LIST(1) | SHIFT(61),
+  [88] = ACTION_LIST(1) | REDUCE(178),
+  [89] = ACTION_LIST(1) | SHIFT(81),
+  [90] = ACTION_LIST(1) | SHIFT(63),
+  [91] = ACTION_LIST(1) | SHIFT(57),
+  [92] = ACTION_LIST(1) | REDUCE(180),
+  [93] = ACTION_LIST(1) | SHIFT(103),
+  [94] = ACTION_LIST(1) | SHIFT(58),
+  [95] = ACTION_LIST(1) | SHIFT(64),
+  [96] = ACTION_LIST(1) | SHIFT(66),
+  [97] = ACTION_LIST(1) | SHIFT(78),
+  [98] = ACTION_LIST(1) | SHIFT(69),
+  [99] = ACTION_LIST(1) | REDUCE(182),
+  [100] = ACTION_LIST(1) | REDUCE(184),
   [101] = ACTION_LIST(1) | REDUCE(186),
   [102] = ACTION_LIST(1) | SHIFT(72),
   [103] = ACTION_LIST(1) | REDUCE(188),
@@ -1103,12 +1103,12 @@ static const uint32_t ts_parse_actions[] = {
   [168] = REDUCE_RECORD(aux_sym_void_element_repeat1, 2, 0, 0),
   [170] = REDUCE_RECORD(sym_void_element, 5, 0, 0),
   [172] = REDUCE_RECORD(sym_style_element, 3, 0, 0),
-  [174] = REDUCE_RECORD(sym_element, 2, 0, 0),
-  [176] = REDUCE_RECORD(sym_style_start_tag, 3, 0, 0),
-  [178] = REDUCE_RECORD(sym_doctype, 4, 0, 0),
-  [180] = REDUCE_RECORD(aux_sym_singlequoted_attribute_value_repeat1, 1, 0, 0),
-  [182] = REDUCE_RECORD(aux_sym_singlequoted_attribute_value_repeat1, 2, 0, 0),
-  [184] = REDUCE_RECORD(sym_doctype_value, 1, 0, 0),
+  [174] = REDUCE_RECORD(sym_doctype, 4, 0, 0),
+  [176] = REDUCE_RECORD(sym_element, 2, 0, 0),
+  [178] = REDUCE_RECORD(sym_style_start_tag, 3, 0, 0),
+  [180] = REDUCE_RECORD(sym_doctype_value, 1, 0, 0),
+  [182] = REDUCE_RECORD(aux_sym_singlequoted_attribute_value_repeat1, 1, 0, 0),
+  [184] = REDUCE_RECORD(aux_sym_singlequoted_attribute_value_repeat1, 2, 0, 0),
   [186] = REDUCE_RECORD(sym_unquoted_attribute_value, 2, 0, 0),
   [188] = REDUCE_RECORD(aux_sym_unquoted_attribute_value_repeat1, 2, 0, 0),
   [190] = REDUCE_RECORD(aux_sym_doublequoted_attribute_value_repeat1, 2, 0, 0),
