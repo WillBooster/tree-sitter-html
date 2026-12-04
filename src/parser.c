@@ -7,7 +7,6 @@
 #endif
 
 #define TS_GENERATION_PROFILED 1
-#define LANGUAGE_VERSION 0x5742000e
 #define STATE_COUNT 116
 #define LARGE_STATE_COUNT 8
 #define LEX_STATE_COUNT 37
@@ -368,37 +367,6 @@ static const uint16_t ts_lex_table[] = {
   23, 0, 23, 0, 18, 0, 25, 0, 25, 0, 65535, 0, 17, 0, 65535, 0, 
   65535, 0, 65535, 0, 65535, 0, 65535, 0, 18, 0, 65535, 0, 65535, 0, 65535, 0, 
   65535, 0, 65535, 0, 65535, 0, 65535, 0, 
-};
-
-static const TSLexerMode ts_lex_modes[] = {
-  [0] = {.lex_state = 0, .lex_state_after_extra = 0, .external_lex_state = 1, .external_lex_state_after_extra = 1, .reserved_word_set_id = 0},
-  [1] = {.lex_state = 1, .lex_state_after_extra = 1, .external_lex_state = 2, .external_lex_state_after_extra = 2, .reserved_word_set_id = 0},
-  [2] = {.lex_state = 1, .lex_state_after_extra = 1, .external_lex_state = 3, .external_lex_state_after_extra = 3, .reserved_word_set_id = 0},
-  [3] = {.lex_state = 0, .lex_state_after_extra = 0, .external_lex_state = 8, .external_lex_state_after_extra = 8, .reserved_word_set_id = 0},
-  [4] = {.lex_state = 2, .lex_state_after_extra = 2, .external_lex_state = 6, .external_lex_state_after_extra = 6, .reserved_word_set_id = 0},
-  [5] = {.lex_state = 0, .lex_state_after_extra = 0, .external_lex_state = 0, .external_lex_state_after_extra = 0, .reserved_word_set_id = 0},
-  [6] = {.lex_state = 0, .lex_state_after_extra = 0, .external_lex_state = 11, .external_lex_state_after_extra = 11, .reserved_word_set_id = 0},
-  [7] = {.lex_state = 0, .lex_state_after_extra = 0, .external_lex_state = 10, .external_lex_state_after_extra = 10, .reserved_word_set_id = 0},
-  [8] = {.lex_state = 3, .lex_state_after_extra = 3, .external_lex_state = 4, .external_lex_state_after_extra = 4, .reserved_word_set_id = 0},
-  [9] = {.lex_state = 4, .lex_state_after_extra = 7, .external_lex_state = 7, .external_lex_state_after_extra = 7, .reserved_word_set_id = 0},
-  [10] = {.lex_state = 0, .lex_state_after_extra = 0, .external_lex_state = 12, .external_lex_state_after_extra = 12, .reserved_word_set_id = 0},
-  [11] = {.lex_state = 0, .lex_state_after_extra = 0, .external_lex_state = 9, .external_lex_state_after_extra = 9, .reserved_word_set_id = 0},
-  [12] = {.lex_state = 2, .lex_state_after_extra = 2, .external_lex_state = 5, .external_lex_state_after_extra = 5, .reserved_word_set_id = 0},
-  [13] = {.lex_state = 0, .lex_state_after_extra = 0, .external_lex_state = 14, .external_lex_state_after_extra = 14, .reserved_word_set_id = 0},
-  [14] = {.lex_state = 5, .lex_state_after_extra = 5, .external_lex_state = 0, .external_lex_state_after_extra = 0, .reserved_word_set_id = 0},
-  [15] = {.lex_state = 6, .lex_state_after_extra = 8, .external_lex_state = 7, .external_lex_state_after_extra = 7, .reserved_word_set_id = 0},
-  [16] = {.lex_state = 0, .lex_state_after_extra = 0, .external_lex_state = 13, .external_lex_state_after_extra = 13, .reserved_word_set_id = 0},
-};
-
-static const uint8_t ts_lex_mode_ids[STATE_COUNT] = {
-  0, 1, 2, 2, 2, 2, 3, 4, 2, 2, 1, 5, 1, 3, 4, 1, 
-  1, 5, 6, 2, 2, 4, 7, 2, 6, 5, 4, 8, 9, 4, 10, 9, 
-  4, 9, 1, 4, 11, 11, 7, 1, 12, 4, 2, 13, 5, 2, 4, 4, 
-  7, 1, 5, 4, 7, 1, 4, 7, 2, 1, 1, 2, 4, 11, 11, 7, 
-  14, 5, 14, 5, 15, 15, 15, 12, 12, 9, 2, 4, 15, 4, 4, 1, 
-  1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 
-  2, 2, 4, 4, 11, 11, 4, 14, 7, 7, 11, 11, 14, 5, 16, 5, 
-  5, 16, 10, 5, 
 };
 
 static const uint16_t ts_parse_table[LARGE_STATE_COUNT][TOKEN_COUNT] = {
@@ -947,6 +915,37 @@ static const uint32_t ts_small_parse_table_map[] = {
   [SMALL_STATE(115)] = 2147484782,
 };
 
+static const TSLexerMode ts_lex_modes[] = {
+  [0] = {.lex_state = 0, .lex_state_after_extra = 0, .external_lex_state = 1, .external_lex_state_after_extra = 1, .reserved_word_set_id = 0},
+  [1] = {.lex_state = 1, .lex_state_after_extra = 1, .external_lex_state = 2, .external_lex_state_after_extra = 2, .reserved_word_set_id = 0},
+  [2] = {.lex_state = 1, .lex_state_after_extra = 1, .external_lex_state = 3, .external_lex_state_after_extra = 3, .reserved_word_set_id = 0},
+  [3] = {.lex_state = 0, .lex_state_after_extra = 0, .external_lex_state = 8, .external_lex_state_after_extra = 8, .reserved_word_set_id = 0},
+  [4] = {.lex_state = 2, .lex_state_after_extra = 2, .external_lex_state = 6, .external_lex_state_after_extra = 6, .reserved_word_set_id = 0},
+  [5] = {.lex_state = 0, .lex_state_after_extra = 0, .external_lex_state = 0, .external_lex_state_after_extra = 0, .reserved_word_set_id = 0},
+  [6] = {.lex_state = 0, .lex_state_after_extra = 0, .external_lex_state = 11, .external_lex_state_after_extra = 11, .reserved_word_set_id = 0},
+  [7] = {.lex_state = 0, .lex_state_after_extra = 0, .external_lex_state = 10, .external_lex_state_after_extra = 10, .reserved_word_set_id = 0},
+  [8] = {.lex_state = 3, .lex_state_after_extra = 3, .external_lex_state = 4, .external_lex_state_after_extra = 4, .reserved_word_set_id = 0},
+  [9] = {.lex_state = 4, .lex_state_after_extra = 7, .external_lex_state = 7, .external_lex_state_after_extra = 7, .reserved_word_set_id = 0},
+  [10] = {.lex_state = 0, .lex_state_after_extra = 0, .external_lex_state = 12, .external_lex_state_after_extra = 12, .reserved_word_set_id = 0},
+  [11] = {.lex_state = 0, .lex_state_after_extra = 0, .external_lex_state = 9, .external_lex_state_after_extra = 9, .reserved_word_set_id = 0},
+  [12] = {.lex_state = 2, .lex_state_after_extra = 2, .external_lex_state = 5, .external_lex_state_after_extra = 5, .reserved_word_set_id = 0},
+  [13] = {.lex_state = 0, .lex_state_after_extra = 0, .external_lex_state = 14, .external_lex_state_after_extra = 14, .reserved_word_set_id = 0},
+  [14] = {.lex_state = 5, .lex_state_after_extra = 5, .external_lex_state = 0, .external_lex_state_after_extra = 0, .reserved_word_set_id = 0},
+  [15] = {.lex_state = 6, .lex_state_after_extra = 8, .external_lex_state = 7, .external_lex_state_after_extra = 7, .reserved_word_set_id = 0},
+  [16] = {.lex_state = 0, .lex_state_after_extra = 0, .external_lex_state = 13, .external_lex_state_after_extra = 13, .reserved_word_set_id = 0},
+};
+
+static const uint8_t ts_lex_mode_ids[STATE_COUNT] = {
+  0, 1, 2, 2, 2, 2, 3, 4, 2, 2, 1, 5, 1, 3, 4, 1, 
+  1, 5, 6, 2, 2, 4, 7, 2, 6, 5, 4, 8, 9, 4, 10, 9, 
+  4, 9, 1, 4, 11, 11, 7, 1, 12, 4, 2, 13, 5, 2, 4, 4, 
+  7, 1, 5, 4, 7, 1, 4, 7, 2, 1, 1, 2, 4, 11, 11, 7, 
+  14, 5, 14, 5, 15, 15, 15, 12, 12, 9, 2, 4, 15, 4, 4, 1, 
+  1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 
+  2, 2, 4, 4, 11, 11, 4, 14, 7, 7, 11, 11, 14, 5, 16, 5, 
+  5, 16, 10, 5, 
+};
+
 static const uint32_t ts_parse_actions[] = {
   [0] = ACTION_LIST(0),
   [1] = ACTION_LIST(1) | RECOVER(),
@@ -1128,6 +1127,7 @@ static const uint32_t ts_parse_actions[] = {
   [218] = REDUCE_RECORD(sym_style_start_tag, 4, 0, 0),
 };
 
+#define LANGUAGE_VERSION 0x5742000e
 enum ts_external_scanner_symbol_identifiers {
   ts_external_token__start_tag_name = 0,
   ts_external_token__script_start_tag_name = 1,
@@ -1174,23 +1174,90 @@ static const TSSymbol ts_external_scanner_symbol_map[EXTERNAL_TOKEN_COUNT] = {
   [ts_external_token_entity] = sym_entity,
 };
 
-static const uint8_t ts_external_scanner_states[15][3] = {
-  [0] = { 0, 0, 0 },
-  [1] = { 255, 255, 15 },
-  [2] = { 0, 15, 8 },
-  [3] = { 64, 15, 8 },
-  [4] = { 0, 96, 0 },
-  [5] = { 32, 208, 0 },
-  [6] = { 32, 0, 0 },
-  [7] = { 0, 80, 0 },
-  [8] = { 7, 0, 5 },
-  [9] = { 192, 0, 0 },
-  [10] = { 64, 0, 0 },
-  [11] = { 24, 0, 0 },
-  [12] = { 8, 0, 0 },
-  [13] = { 0, 0, 2 },
-  [14] = { 16, 0, 0 },
+static const bool ts_external_scanner_states[15][EXTERNAL_TOKEN_COUNT] = {
+  [1] = {
+    [ts_external_token__start_tag_name] = true,
+    [ts_external_token__script_start_tag_name] = true,
+    [ts_external_token__style_start_tag_name] = true,
+    [ts_external_token__end_tag_name] = true,
+    [ts_external_token_erroneous_end_tag_name] = true,
+    [ts_external_token_SLASH_GT] = true,
+    [ts_external_token__implicit_end_tag] = true,
+    [ts_external_token_raw_text] = true,
+    [ts_external_token_comment] = true,
+    [ts_external_token_processing_instruction] = true,
+    [ts_external_token__element_text] = true,
+    [ts_external_token__unfinished_processing_instruction] = true,
+    [ts_external_token__attribute_entity] = true,
+    [ts_external_token__unquoted_attribute_entity] = true,
+    [ts_external_token__attribute_ampersand] = true,
+    [ts_external_token__unquoted_attribute_fragment] = true,
+    [ts_external_token__discarded_start_tag] = true,
+    [ts_external_token__missing_start_tag_end] = true,
+    [ts_external_token__void_start_tag_name] = true,
+    [ts_external_token_entity] = true,
+  },
+  [2] = {
+    [ts_external_token_comment] = true,
+    [ts_external_token_processing_instruction] = true,
+    [ts_external_token__element_text] = true,
+    [ts_external_token__unfinished_processing_instruction] = true,
+    [ts_external_token_entity] = true,
+  },
+  [3] = {
+    [ts_external_token__implicit_end_tag] = true,
+    [ts_external_token_comment] = true,
+    [ts_external_token_processing_instruction] = true,
+    [ts_external_token__element_text] = true,
+    [ts_external_token__unfinished_processing_instruction] = true,
+    [ts_external_token_entity] = true,
+  },
+  [4] = {
+    [ts_external_token__unquoted_attribute_entity] = true,
+    [ts_external_token__attribute_ampersand] = true,
+  },
+  [5] = {
+    [ts_external_token_SLASH_GT] = true,
+    [ts_external_token__attribute_entity] = true,
+    [ts_external_token__attribute_ampersand] = true,
+    [ts_external_token__unquoted_attribute_fragment] = true,
+  },
+  [6] = {
+    [ts_external_token_SLASH_GT] = true,
+  },
+  [7] = {
+    [ts_external_token__attribute_entity] = true,
+    [ts_external_token__attribute_ampersand] = true,
+  },
+  [8] = {
+    [ts_external_token__start_tag_name] = true,
+    [ts_external_token__script_start_tag_name] = true,
+    [ts_external_token__style_start_tag_name] = true,
+    [ts_external_token__discarded_start_tag] = true,
+    [ts_external_token__void_start_tag_name] = true,
+  },
+  [9] = {
+    [ts_external_token__implicit_end_tag] = true,
+    [ts_external_token_raw_text] = true,
+  },
+  [10] = {
+    [ts_external_token__implicit_end_tag] = true,
+  },
+  [11] = {
+    [ts_external_token__end_tag_name] = true,
+    [ts_external_token_erroneous_end_tag_name] = true,
+  },
+  [12] = {
+    [ts_external_token__end_tag_name] = true,
+  },
+  [13] = {
+    [ts_external_token__missing_start_tag_end] = true,
+  },
+  [14] = {
+    [ts_external_token_erroneous_end_tag_name] = true,
+  },
 };
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -1200,12 +1267,6 @@ bool tree_sitter_html_external_scanner_scan(void *, TSLexer *, const bool *);
 unsigned tree_sitter_html_external_scanner_serialize(void *, char *);
 void tree_sitter_html_external_scanner_deserialize(void *, const char *, unsigned);
 
-static bool ts_external_scanner_scan(void *payload, TSLexer *lexer, const bool *states) {
-  const uint8_t *bits = (const uint8_t *)states;
-  bool valid[EXTERNAL_TOKEN_COUNT];
-  for (unsigned i = 0; i < EXTERNAL_TOKEN_COUNT; i++) valid[i] = (bits[i / 8] >> (i % 8)) & 1;
-  return tree_sitter_html_external_scanner_scan(payload, lexer, valid);
-}
 #ifdef TREE_SITTER_HIDE_SYMBOLS
 #define TS_PUBLIC
 #elif defined(_WIN32)
@@ -1248,11 +1309,10 @@ TS_PUBLIC const TSLanguage *tree_sitter_html(void) {
       ts_external_scanner_symbol_map,
       tree_sitter_html_external_scanner_create,
       tree_sitter_html_external_scanner_destroy,
-      ts_external_scanner_scan,
+      tree_sitter_html_external_scanner_scan,
       tree_sitter_html_external_scanner_serialize,
       tree_sitter_html_external_scanner_deserialize,
     },
-    .external_state_stride = 3,
     .name = "html",
     .max_reserved_word_set_size = MAX_RESERVED_WORD_SET_SIZE,
     .metadata = {
