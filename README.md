@@ -17,7 +17,7 @@ This fork is based on upstream's version 0.23.2 grammar and external scanner and
 number `0x5742000e`, so it loads only with the WillBooster runtime
 ([willbooster-tree-sitter](https://crates.io/crates/willbooster-tree-sitter),
 [@willbooster/web-tree-sitter](https://www.npmjs.com/package/@willbooster/web-tree-sitter)); upstream's runtime rejects
-it. This package targets and is tested with version 26.3.0 through 27.x. Input that contains NUL characters can parse to a different tree than with upstream's 0.23.2 parser, because the
+it. This package supports versions 26.3.0 through 27.x and is tested with 27.0.0. Input that contains NUL characters can parse to a different tree than with upstream's 0.23.2 parser, because the
 lexers that generator emits treat a NUL character as an ordinary character. This grammar also accepts literal `>`
 characters and bare `&` in text nodes, which upstream 0.23.2 rejects. A bare `&` becomes its own `text` node beside
 surrounding text, while character references remain `entity` nodes. Text nodes include leading, trailing, and whitespace-only content, including whitespace between markup and character references. A DOCTYPE declaration exposes its uninterpreted body as a `doctype_value` child, including legacy PUBLIC or SYSTEM identifiers. Processing instructions use source-preserving
