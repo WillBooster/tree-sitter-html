@@ -47,6 +47,7 @@ typedef struct {
 typedef struct {
     Array(NameNode) names;
     Array(TagFrame) frames;
+    uint32_t recent_frames[64][2];
     uint32_t current;
     uint32_t closing_position;
     uint32_t closing_next;
@@ -70,16 +71,30 @@ static inline Tag *top_tag(Scanner *scanner) {
     return scanner->current == 0 ? NULL : &scanner->frames.contents[scanner->current - 1].tag;
 }
 
-static uint32_t insert_name(Scanner *scanner, uint32_t root, const Tag *tag);
+static uint64_t name_hash(const Tag *tag);
+static uint32_t insert_name(Scanner *scanner, uint32_t root, const Tag *tag, uint64_t hash);
 
 static void push_tag(Scanner *scanner, Tag tag) {
+    uint64_t hash = name_hash(&tag);
+    uint32_t slot = (scanner->current * 31u + (uint32_t)hash) % 64;
+    uint32_t *recent = scanner->recent_frames[slot];
+    for (unsigned i = 0; i < 2 && recent[i]; i++) {
+        const TagFrame *frame = &scanner->frames.contents[recent[i] - 1];
+        if (frame->parent == scanner->current && frame->tag.type == tag.type && tag_eq(&frame->tag, &tag)) {
+            tag_free(&tag);
+            scanner->current = recent[i];
+            return;
+        }
+    }
     Namespace parent = scanner->current == 0 ? NAMESPACE_HTML
         : scanner->frames.contents[scanner->current - 1].child_namespace;
     Namespace current = tag_namespace(parent, &tag);
     uint32_t names = scanner->current == 0 ? 0 : scanner->frames.contents[scanner->current - 1].names;
-    TagFrame frame = {tag, scanner->current, insert_name(scanner, names, &tag), current, child_namespace(current, &tag)};
+    TagFrame frame = {tag, scanner->current, insert_name(scanner, names, &tag, hash), current, child_namespace(current, &tag)};
     array_push(&scanner->frames, frame);
     scanner->current = scanner->frames.size;
+    recent[1] = recent[0];
+    recent[0] = scanner->current;
 }
 
 static void pop_tag(Scanner *scanner) {
@@ -101,13 +116,11 @@ static void deserialize(Scanner *scanner, const char *buffer, unsigned length) {
     }
 }
 
-static uint64_t name_hash(const Tag *tag);
 static unsigned hash_bit(uint64_t hash, uint8_t bit);
 static bool name_matches(const Scanner *scanner, uint32_t leaf, const Tag *tag);
 
 // code-gauge-allow functionNcss -- Trie insertion finds its split, preserves collisions and copies one ancestor path; splitting these phases would only move the shared path bookkeeping.
-static uint32_t insert_name(Scanner *scanner, uint32_t root, const Tag *tag) {
-    uint64_t hash = name_hash(tag);
+static uint32_t insert_name(Scanner *scanner, uint32_t root, const Tag *tag, uint64_t hash) {
     uint32_t path[64];
     unsigned depth = 0;
     uint32_t current = root;
