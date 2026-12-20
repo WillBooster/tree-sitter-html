@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 const fs = require('node:fs');
 const path = require('node:path');
+const { parseTOML } = require('toml-eslint-parser');
 
 const version = process.argv[2];
 const match = /^(\d+)\.(\d+)\.(\d+)/.exec(version ?? '');
@@ -14,9 +15,12 @@ fs.writeFileSync(configFile, `${JSON.stringify(config, null, 2)}\n`);
 
 const manifestFile = path.join(root, 'Cargo.toml');
 const manifest = fs.readFileSync(manifestFile, 'utf8');
-const crateVersion = /^(version = )"[^"]*"/m;
-if (!crateVersion.test(manifest)) throw new Error('Cargo.toml has no package version');
-fs.writeFileSync(manifestFile, manifest.replace(crateVersion, `$1"${version}"`));
+const tables = parseTOML(manifest).body[0].body;
+const crate = tables.find((table) => table.resolvedKey?.join('.') === 'package');
+const field = crate?.body.find((entry) => entry.key.keys[0].name === 'version');
+if (!field) throw new Error('Cargo.toml has no package version');
+const [start, end] = field.value.range;
+fs.writeFileSync(manifestFile, manifest.slice(0, start) + JSON.stringify(version) + manifest.slice(end));
 
 const packageFile = path.join(root, 'package.json');
 const pkg = JSON.parse(fs.readFileSync(packageFile, 'utf8'));
