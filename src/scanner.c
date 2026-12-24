@@ -545,8 +545,8 @@ static bool scan_implicit_end_tag(Scanner *scanner, TSLexer *lexer) {
             }
         }
     } else {
-        bool document_boundary = (parent->type == HTML || parent->type == HEAD || parent->type == BODY) && at_eof(lexer);
-        implicit = !tag_can_contain(parent, &next_tag) || document_boundary;
+        bool closes_at_eof = (parent->type == HTML || parent->type == HEAD || parent->type == BODY || parent->type == P) && at_eof(lexer);
+        implicit = !tag_can_contain(parent, &next_tag) || closes_at_eof;
     }
     tag_free(&next_tag);
     if (implicit) {
