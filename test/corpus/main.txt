@@ -468,6 +468,160 @@ TR, TD, and TH elements without end tags
     (end_tag
       (tag_name))))
 
+================================================
+Block, list, and table starts close paragraphs
+================================================
+<p>a<ul><li>b<li><p>c<li>d</ul>
+<p>e<table><tr><td>f</table>
+<p>g<search>h</search>
+---
+
+(document
+  (element
+    (start_tag
+      (tag_name))
+    (text))
+  (element
+    (start_tag
+      (tag_name))
+    (element
+      (start_tag
+        (tag_name))
+      (text))
+    (element
+      (start_tag
+        (tag_name))
+      (element
+        (start_tag
+          (tag_name))
+        (text)))
+    (element
+      (start_tag
+        (tag_name))
+      (text))
+    (end_tag
+      (tag_name)))
+  (text)
+  (element
+    (start_tag
+      (tag_name))
+    (text))
+  (element
+    (start_tag
+      (tag_name))
+    (element
+      (start_tag
+        (tag_name))
+      (element
+        (start_tag
+          (tag_name))
+        (text)))
+    (end_tag
+      (tag_name)))
+  (text)
+  (element
+    (start_tag
+      (tag_name))
+    (text))
+  (element
+    (start_tag
+      (tag_name))
+    (text)
+    (end_tag
+      (tag_name))))
+
+=================================================
+Table sections close open rows, cells, and sections
+=================================================
+<table>
+  <caption>a
+  <thead><tr><th>b
+  <tbody><tr><td><p>c<td>d
+  <tfoot><tr><td>e
+</table>
+---
+
+(document
+  (element
+    (start_tag
+      (tag_name))
+    (text)
+    (element
+      (start_tag
+        (tag_name))
+      (text))
+    (element
+      (start_tag
+        (tag_name))
+      (element
+        (start_tag
+          (tag_name))
+        (element
+          (start_tag
+            (tag_name))
+          (text))))
+    (element
+      (start_tag
+        (tag_name))
+      (element
+        (start_tag
+          (tag_name))
+        (element
+          (start_tag
+            (tag_name))
+          (element
+            (start_tag
+              (tag_name))
+            (text)))
+        (element
+          (start_tag
+            (tag_name))
+          (text))))
+    (element
+      (start_tag
+        (tag_name))
+      (element
+        (start_tag
+          (tag_name))
+        (element
+          (start_tag
+            (tag_name))
+          (text))))
+    (end_tag
+      (tag_name))))
+
+============================================
+OPTION elements without end tags
+============================================
+<select><option>a<option>b<optgroup label=c><option>d</select>
+---
+
+(document
+  (element
+    (start_tag
+      (tag_name))
+    (element
+      (start_tag
+        (tag_name))
+      (text))
+    (element
+      (start_tag
+        (tag_name))
+      (text))
+    (element
+      (start_tag
+        (tag_name)
+        (attribute
+          (attribute_name)
+          (unquoted_attribute_value)))
+      (element
+        (start_tag
+          (tag_name))
+        (text)))
+    (end_tag
+      (tag_name))))
+
+
 ==============================
 Named entities in tag contents
 ==============================
