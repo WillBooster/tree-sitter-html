@@ -545,8 +545,8 @@ static bool scan_implicit_end_tag(Scanner *scanner, TSLexer *lexer) {
             }
         }
     } else {
-        bool document_boundary = (parent->type == HTML || parent->type == HEAD || parent->type == BODY) && at_eof(lexer);
-        implicit = !tag_can_contain(parent, &next_tag) || document_boundary;
+        bool closes_at_eof = (parent->type == HTML || parent->type == HEAD || parent->type == BODY || parent->type == P) && at_eof(lexer);
+        implicit = !tag_can_contain(parent, &next_tag) || closes_at_eof;
     }
     tag_free(&next_tag);
     if (implicit) {
@@ -561,7 +561,7 @@ static bool can_implicitly_close(const Scanner *scanner, const TSLexer *lexer) {
     if (!parent) return false;
     if (at_eof(lexer)) return parent->type != STYLE;
     return lexer->lookahead == '/' || active_namespace(scanner, true) != NAMESPACE_HTML ||
-           TAG_TYPES_IMPLICIT_END_ON_OPEN[parent->type];
+           (TAG_FLAGS[parent->type] & TAG_ENDS_ON_OPEN);
 }
 
 static bool scan_foreign_breakout(const Scanner *scanner, TSLexer *lexer, const Tag *tag, bool closing) {
@@ -570,7 +570,7 @@ static bool scan_foreign_breakout(const Scanner *scanner, TSLexer *lexer, const 
 }
 
 static bool tag_starts_foreign_breakout(const Tag *tag, TSLexer *lexer) {
-    if (TAG_TYPES_FOREIGN_BREAKOUT[tag->type]) return true;
+    if (TAG_FLAGS[tag->type] & TAG_BREAKS_OUT_OF_FOREIGN) return true;
     if (tag->type != CUSTOM) return false;
     if (TAG_CUSTOM_EQ(tag, "BIG") || TAG_CUSTOM_EQ(tag, "CENTER") || TAG_CUSTOM_EQ(tag, "LISTING") ||
         TAG_CUSTOM_EQ(tag, "NOBR") || TAG_CUSTOM_EQ(tag, "STRIKE") || TAG_CUSTOM_EQ(tag, "TT")) {

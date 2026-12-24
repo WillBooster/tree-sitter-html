@@ -298,35 +298,93 @@ static const TagMapEntry TAG_TYPES_BY_TAG_NAME[] = {
 
 #undef TAG_MAP_ENTRY
 
-static const bool TAG_TYPES_DISALLOWED_IN_PARAGRAPHS[END_] = {
-    [ADDRESS] = true,    [ARTICLE] = true, [ASIDE] = true,  [BLOCKQUOTE] = true, [DETAILS] = true,
-    [DIV] = true,        [DL] = true,      [FIELDSET] = true, [FIGCAPTION] = true, [FIGURE] = true,
-    [FOOTER] = true,     [FORM] = true,    [H1] = true,     [H2] = true,         [H3] = true,
-    [H4] = true,         [H5] = true,      [H6] = true,     [HEADER] = true,     [HR] = true,
-    [MAIN] = true,       [NAV] = true,     [OL] = true,     [P] = true,          [PRE] = true,
-    [SECTION] = true,
+enum {
+    TAG_CLOSES_PARAGRAPH = 1 << 0,
+    TAG_STARTS_TABLE_SECTION = 1 << 1,
+    TAG_ALLOWED_IN_HEAD = 1 << 2,
+    TAG_BREAKS_OUT_OF_FOREIGN = 1 << 3,
+    TAG_ENDS_ON_OPEN = 1 << 4,
 };
 
-static const bool TAG_TYPES_ALLOWED_IN_HEAD[END_] = {
-    [BASE] = true,     [BASEFONT] = true, [BGSOUND] = true, [LINK] = true,     [META] = true,
-    [NOSCRIPT] = true, [SCRIPT] = true,   [STYLE] = true,   [TEMPLATE] = true, [TITLE] = true,
-};
-
-static const bool TAG_TYPES_FOREIGN_BREAKOUT[END_] = {
-    [B] = true,          [BLOCKQUOTE] = true, [BODY] = true,  [BR] = true,     [CODE] = true,
-    [DD] = true,         [DIV] = true,        [DL] = true,    [DT] = true,     [EM] = true,
-    [EMBED] = true,      [H1] = true,         [H2] = true,    [H3] = true,     [H4] = true,
-    [H5] = true,         [H6] = true,         [HEAD] = true,  [HR] = true,     [I] = true,
-    [IMG] = true,        [LI] = true,         [MENU] = true,  [META] = true,   [OL] = true,
-    [P] = true,          [PRE] = true,        [RUBY] = true,  [S] = true,      [SMALL] = true,
-    [SPAN] = true,       [STRONG] = true,     [SUB] = true,   [SUP] = true,    [TABLE] = true,
-    [U] = true,          [UL] = true,         [VAR] = true,
-};
-
-static const bool TAG_TYPES_IMPLICIT_END_ON_OPEN[END_] = {
-    [BODY] = true, [COLGROUP] = true, [DD] = true,       [DT] = true, [HEAD] = true,
-    [HTML] = true, [LI] = true,       [OPTGROUP] = true, [P] = true,  [RB] = true,
-    [RP] = true,   [RT] = true,       [TD] = true,       [TH] = true, [TR] = true,
+static const uint8_t TAG_FLAGS[END_] = {
+    [BASE] = TAG_ALLOWED_IN_HEAD,
+    [BASEFONT] = TAG_ALLOWED_IN_HEAD,
+    [BGSOUND] = TAG_ALLOWED_IN_HEAD,
+    [BR] = TAG_BREAKS_OUT_OF_FOREIGN,
+    [COL] = TAG_CLOSES_PARAGRAPH | TAG_STARTS_TABLE_SECTION,
+    [EMBED] = TAG_BREAKS_OUT_OF_FOREIGN,
+    [HR] = TAG_CLOSES_PARAGRAPH | TAG_BREAKS_OUT_OF_FOREIGN,
+    [IMG] = TAG_BREAKS_OUT_OF_FOREIGN,
+    [LINK] = TAG_ALLOWED_IN_HEAD,
+    [META] = TAG_ALLOWED_IN_HEAD | TAG_BREAKS_OUT_OF_FOREIGN,
+    [ADDRESS] = TAG_CLOSES_PARAGRAPH,
+    [ARTICLE] = TAG_CLOSES_PARAGRAPH,
+    [ASIDE] = TAG_CLOSES_PARAGRAPH,
+    [B] = TAG_BREAKS_OUT_OF_FOREIGN,
+    [BLOCKQUOTE] = TAG_CLOSES_PARAGRAPH | TAG_BREAKS_OUT_OF_FOREIGN,
+    [BODY] = TAG_BREAKS_OUT_OF_FOREIGN | TAG_ENDS_ON_OPEN,
+    [CAPTION] = TAG_CLOSES_PARAGRAPH | TAG_STARTS_TABLE_SECTION | TAG_ENDS_ON_OPEN,
+    [CODE] = TAG_BREAKS_OUT_OF_FOREIGN,
+    [COLGROUP] = TAG_CLOSES_PARAGRAPH | TAG_STARTS_TABLE_SECTION | TAG_ENDS_ON_OPEN,
+    [DD] = TAG_CLOSES_PARAGRAPH | TAG_BREAKS_OUT_OF_FOREIGN | TAG_ENDS_ON_OPEN,
+    [DETAILS] = TAG_CLOSES_PARAGRAPH,
+    [DIALOG] = TAG_CLOSES_PARAGRAPH,
+    [DIV] = TAG_CLOSES_PARAGRAPH | TAG_BREAKS_OUT_OF_FOREIGN,
+    [DL] = TAG_CLOSES_PARAGRAPH | TAG_BREAKS_OUT_OF_FOREIGN,
+    [DT] = TAG_CLOSES_PARAGRAPH | TAG_BREAKS_OUT_OF_FOREIGN | TAG_ENDS_ON_OPEN,
+    [EM] = TAG_BREAKS_OUT_OF_FOREIGN,
+    [FIELDSET] = TAG_CLOSES_PARAGRAPH,
+    [FIGCAPTION] = TAG_CLOSES_PARAGRAPH,
+    [FIGURE] = TAG_CLOSES_PARAGRAPH,
+    [FOOTER] = TAG_CLOSES_PARAGRAPH,
+    [FORM] = TAG_CLOSES_PARAGRAPH,
+    [H1] = TAG_CLOSES_PARAGRAPH | TAG_BREAKS_OUT_OF_FOREIGN,
+    [H2] = TAG_CLOSES_PARAGRAPH | TAG_BREAKS_OUT_OF_FOREIGN,
+    [H3] = TAG_CLOSES_PARAGRAPH | TAG_BREAKS_OUT_OF_FOREIGN,
+    [H4] = TAG_CLOSES_PARAGRAPH | TAG_BREAKS_OUT_OF_FOREIGN,
+    [H5] = TAG_CLOSES_PARAGRAPH | TAG_BREAKS_OUT_OF_FOREIGN,
+    [H6] = TAG_CLOSES_PARAGRAPH | TAG_BREAKS_OUT_OF_FOREIGN,
+    [HEAD] = TAG_BREAKS_OUT_OF_FOREIGN | TAG_ENDS_ON_OPEN,
+    [HEADER] = TAG_CLOSES_PARAGRAPH,
+    [HGROUP] = TAG_CLOSES_PARAGRAPH,
+    [HTML] = TAG_ENDS_ON_OPEN,
+    [I] = TAG_BREAKS_OUT_OF_FOREIGN,
+    [LI] = TAG_CLOSES_PARAGRAPH | TAG_BREAKS_OUT_OF_FOREIGN | TAG_ENDS_ON_OPEN,
+    [MAIN] = TAG_CLOSES_PARAGRAPH,
+    [MENU] = TAG_CLOSES_PARAGRAPH | TAG_BREAKS_OUT_OF_FOREIGN,
+    [NAV] = TAG_CLOSES_PARAGRAPH,
+    [NOSCRIPT] = TAG_ALLOWED_IN_HEAD,
+    [OL] = TAG_CLOSES_PARAGRAPH | TAG_BREAKS_OUT_OF_FOREIGN,
+    [OPTGROUP] = TAG_ENDS_ON_OPEN,
+    [OPTION] = TAG_ENDS_ON_OPEN,
+    [P] = TAG_CLOSES_PARAGRAPH | TAG_BREAKS_OUT_OF_FOREIGN | TAG_ENDS_ON_OPEN,
+    [PRE] = TAG_CLOSES_PARAGRAPH | TAG_BREAKS_OUT_OF_FOREIGN,
+    [RB] = TAG_ENDS_ON_OPEN,
+    [RP] = TAG_ENDS_ON_OPEN,
+    [RT] = TAG_ENDS_ON_OPEN,
+    [RUBY] = TAG_BREAKS_OUT_OF_FOREIGN,
+    [S] = TAG_BREAKS_OUT_OF_FOREIGN,
+    [SCRIPT] = TAG_ALLOWED_IN_HEAD,
+    [SECTION] = TAG_CLOSES_PARAGRAPH,
+    [SMALL] = TAG_BREAKS_OUT_OF_FOREIGN,
+    [SPAN] = TAG_BREAKS_OUT_OF_FOREIGN,
+    [STRONG] = TAG_BREAKS_OUT_OF_FOREIGN,
+    [STYLE] = TAG_ALLOWED_IN_HEAD,
+    [SUB] = TAG_BREAKS_OUT_OF_FOREIGN,
+    [SUMMARY] = TAG_CLOSES_PARAGRAPH,
+    [SUP] = TAG_BREAKS_OUT_OF_FOREIGN,
+    [TABLE] = TAG_CLOSES_PARAGRAPH | TAG_BREAKS_OUT_OF_FOREIGN,
+    [TBODY] = TAG_CLOSES_PARAGRAPH | TAG_STARTS_TABLE_SECTION | TAG_ENDS_ON_OPEN,
+    [TD] = TAG_CLOSES_PARAGRAPH | TAG_ENDS_ON_OPEN,
+    [TEMPLATE] = TAG_ALLOWED_IN_HEAD,
+    [TFOOT] = TAG_CLOSES_PARAGRAPH | TAG_STARTS_TABLE_SECTION | TAG_ENDS_ON_OPEN,
+    [TH] = TAG_CLOSES_PARAGRAPH | TAG_ENDS_ON_OPEN,
+    [THEAD] = TAG_CLOSES_PARAGRAPH | TAG_STARTS_TABLE_SECTION | TAG_ENDS_ON_OPEN,
+    [TITLE] = TAG_ALLOWED_IN_HEAD,
+    [TR] = TAG_CLOSES_PARAGRAPH | TAG_ENDS_ON_OPEN,
+    [U] = TAG_BREAKS_OUT_OF_FOREIGN,
+    [UL] = TAG_CLOSES_PARAGRAPH | TAG_BREAKS_OUT_OF_FOREIGN,
+    [VAR] = TAG_BREAKS_OUT_OF_FOREIGN,
 };
 
 static inline const char *tag_custom_name(const Tag *tag, unsigned *size);
@@ -475,12 +533,13 @@ static bool slice_eq(const char *contents, unsigned size, const char *expected, 
     return true;
 }
 
+// code-gauge-allow functionNcss -- Each case is one parent's implied-end-tag rule; splitting the dispatch would only relocate the cases.
 static bool tag_can_contain(Tag *self, const Tag *other) {
     TagType child = other->type;
 
     switch (self->type) {
         case HEAD:
-            return TAG_TYPES_ALLOWED_IN_HEAD[child] || (child == CUSTOM && TAG_CUSTOM_EQ(other, "NOFRAMES"));
+            return (TAG_FLAGS[child] & TAG_ALLOWED_IN_HEAD) || (child == CUSTOM && TAG_CUSTOM_EQ(other, "NOFRAMES"));
 
         case LI:
             return child != LI;
@@ -490,7 +549,7 @@ static bool tag_can_contain(Tag *self, const Tag *other) {
             return child != DT && child != DD;
 
         case P:
-            return !TAG_TYPES_DISALLOWED_IN_PARAGRAPHS[child];
+            return !(TAG_FLAGS[child] & TAG_CLOSES_PARAGRAPH) && !(child == CUSTOM && TAG_CUSTOM_EQ(other, "SEARCH"));
 
         case COLGROUP:
             return child == COL;
@@ -503,12 +562,21 @@ static bool tag_can_contain(Tag *self, const Tag *other) {
         case OPTGROUP:
             return child != OPTGROUP;
 
-        case TR:
-            return child != TR;
+        case OPTION:
+            return child != OPTION && child != OPTGROUP;
 
+        case THEAD:
+        case TBODY:
+        case TFOOT:
+            return !(TAG_FLAGS[child] & TAG_STARTS_TABLE_SECTION);
+
+        case TR:
+            return child != TR && !(TAG_FLAGS[child] & TAG_STARTS_TABLE_SECTION);
+
+        case CAPTION:
         case TD:
         case TH:
-            return child != TD && child != TH && child != TR;
+            return child != TD && child != TH && child != TR && !(TAG_FLAGS[child] & TAG_STARTS_TABLE_SECTION);
 
         default:
             return true;
