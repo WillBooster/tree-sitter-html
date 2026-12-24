@@ -61,13 +61,15 @@ clone jellyfin https://github.com/jellyfin/jellyfin-web 4be956da2fe0ae51e3f41925
   '/src/**/*.html' # GPL-2.0-or-later
 clone element-web https://github.com/element-hq/element-web 836cddcbf3db11026a1e1f05fc896e7061c2fd24 \
   /apps/web/res/decoder-ring/index.html '/apps/web/src/usercontent/**/*.html' /apps/web/src/vector/mobile_guide/index.html '/apps/web/src/vector/static/*.html' # AGPL-3.0-or-later
+clone golkar https://github.com/syamsulalam/www.golkar.or.id 59187f16af68728432658461f21b72112e739f7e \
+  /logo.htm # GPL-3.0
 
 files=$(mktemp)
 output=$(mktemp)
 failures=$(mktemp)
 trap 'rm -f "$files" "$output" "$failures"' EXIT
 
-find examples -type f -name '*.html' -print | LC_ALL=C sort > "$files"
+find examples -type f \( -name '*.html' -o -name '*.htm' \) -print | LC_ALL=C sort > "$files"
 
 # The CLI exits non-zero whenever a file fails, so the output decides success. `--time` makes it print
 # a line for each file, including files that exceed `--timeout` (30 s), which bounds a runaway parse. The largest
