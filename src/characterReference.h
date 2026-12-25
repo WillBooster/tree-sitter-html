@@ -6,40 +6,34 @@
 #include <string.h>
 
 #define LEGACY_NAME_MAX_LENGTH 6
+#define EXTENDED_NAME_MAX_LENGTH 13
 
-typedef struct {
-    uint8_t extended_count;
-    const char *names;
-} LegacyNames;
-
-// The names that the HTML Standard also recognizes without a semicolon, concatenated by length. Each entry starts with the
-// extended_count names that begin longer standard names, as `not` begins `notin`. The standard adds no more.
-static const LegacyNames LEGACY_NAMES[LEGACY_NAME_MAX_LENGTH + 1] = {
-    {0, ""},
-    {0, ""},
-    {2, "gtlt"
-        "GTLT"},
-    {1, "not"
-        "AMPETHREGampdegethregshyumlyen"},
-    {3, "centcopypara"
-        "AumlCOPYEumlIumlOumlQUOTUumlaumleumliumlmacrnbspordfordmoumlquotsectsup1sup2"
-        "sup3uumlyuml"},
-    {1, "times"
-        "AEligAcircAringEcircIcircOcircTHORNUcircacircacuteaeligaringcedilecircicirc"
-        "iexcllaquomicroocircpoundraquoszligthornucirc"},
-    {1, "divide"
-        "AacuteAgraveAtildeCcedilEacuteEgraveIacuteIgraveNtildeOacuteOgraveOslashOtilde"
-        "UacuteUgraveYacuteaacuteagraveatildebrvbarccedilcurreneacuteegravefrac12frac14"
-        "frac34iacuteigraveiquestmiddotntildeoacuteograveoslashotildeplusmnuacuteugrave"
-        "yacute"},
+// The names that the HTML Standard also recognizes without a semicolon, concatenated by length. The standard adds no more.
+static const char *const LEGACY_NAMES[LEGACY_NAME_MAX_LENGTH + 1] = {
+    "",
+    "",
+    "GTLTgtlt",
+    "AMPETHREGampdegethnotregshyumlyen",
+    "AumlCOPYEumlIumlOumlQUOTUumlaumlcentcopyeumliumlmacrnbspordfordmoumlparaquotsect"
+    "sup1sup2sup3uumlyuml",
+    "AEligAcircAringEcircIcircOcircTHORNUcircacircacuteaeligaringcedilecircicirciexcl"
+    "laquomicroocircpoundraquoszligthorntimesucirc",
+    "AacuteAgraveAtildeCcedilEacuteEgraveIacuteIgraveNtildeOacuteOgraveOslashOtildeUacute"
+    "UgraveYacuteaacuteagraveatildebrvbarccedilcurrendivideeacuteegravefrac12frac14frac34"
+    "iacuteigraveiquestmiddotntildeoacuteograveoslashotildeplusmnuacuteugraveyacute",
 };
+
+// The other standard names that begin with a legacy name, each followed by a space.
+static const char EXTENDED_NAMES[] =
+    "centerdot copysr divideontimes gtcc gtcir gtdot gtlPar gtquest gtrapprox gtrarr gtrdot gtreqless "
+    "gtreqqless gtrless gtrsim ltcc ltcir ltdot lthree ltimes ltlarr ltquest ltrPar ltri ltrie ltrif notin "
+    "notinE notindot notinva notinvb notinvc notni notniva notnivb notnivc parallel timesb timesbar timesd ";
 
 static bool scan_character_reference(TSLexer *lexer, bool attribute);
 static bool scan_numeric_reference(TSLexer *lexer);
 static bool scan_named_reference(TSLexer *lexer, bool attribute);
-typedef enum { LEGACY_NONE, LEGACY_EXTENDED, LEGACY_COMPLETE } LegacyMatch;
-
-static LegacyMatch match_legacy_name(const char *name, unsigned length);
+static bool is_legacy_name(const char *name, unsigned length);
+static bool is_extended_name(const char *name, unsigned length);
 static bool html_entity_alpha(int32_t character);
 static bool html_entity_digit(int32_t character, bool hexadecimal);
 
@@ -79,38 +73,51 @@ static bool scan_numeric_reference(TSLexer *lexer) {
     return has_digits;
 }
 
-// Every name ending in a semicolon is a reference: valid HTML has no other such names, and their table would take most of
-// the Wasm.
+// A name that ends at a semicolon and begins with no legacy name needs no lookup: valid HTML has no undefined names, and
+// the table of the defined ones would take a third of the Wasm.
 static bool scan_named_reference(TSLexer *lexer, bool attribute) {
     if (!html_entity_alpha(lexer->lookahead)) return false;
-    char name[LEGACY_NAME_MAX_LENGTH];
-    LegacyMatch match = LEGACY_NONE;
+    char name[EXTENDED_NAME_MAX_LENGTH];
+    unsigned length = 0;
+    unsigned legacy_length = 0;
     bool continues = true;
-    for (unsigned length = 1; continues && match != LEGACY_COMPLETE; length++) {
-        if (length <= sizeof(name)) name[length - 1] = (char)lexer->lookahead;
+    while (continues) {
+        if (length < sizeof(name)) name[length] = (char)lexer->lookahead;
+        length++;
         lexer->advance(lexer, false);
         continues = html_entity_alpha(lexer->lookahead) || html_entity_digit(lexer->lookahead, false);
         if (attribute && (continues || lexer->lookahead == '=')) continue;
-        LegacyMatch current = match_legacy_name(name, length);
-        if (current == LEGACY_NONE) continue;
-        lexer->mark_end(lexer);
-        match = current;
+        if (is_legacy_name(name, length)) {
+            lexer->mark_end(lexer);
+            legacy_length = length;
+        }
     }
-    if (lexer->lookahead != ';') return match != LEGACY_NONE;
+    if (lexer->lookahead != ';' ||
+        (legacy_length && legacy_length != length && !is_extended_name(name, length))) {
+        return legacy_length != 0;
+    }
     lexer->advance(lexer, false);
     lexer->mark_end(lexer);
     return true;
 }
 
-static LegacyMatch match_legacy_name(const char *name, unsigned length) {
-    if (length > LEGACY_NAME_MAX_LENGTH) return LEGACY_NONE;
-    const char *first = LEGACY_NAMES[length].names;
-    for (const char *entry = first; *entry; entry += length) {
-        if (*name == *entry && memcmp(name, entry, length) == 0) {
-            return entry < first + LEGACY_NAMES[length].extended_count * length ? LEGACY_EXTENDED : LEGACY_COMPLETE;
-        }
+static bool is_legacy_name(const char *name, unsigned length) {
+    if (length > LEGACY_NAME_MAX_LENGTH) return false;
+    for (const char *entry = LEGACY_NAMES[length]; *entry; entry += length) {
+        if (*name == *entry && memcmp(name, entry, length) == 0) return true;
     }
-    return LEGACY_NONE;
+    return false;
+}
+
+static bool is_extended_name(const char *name, unsigned length) {
+    if (length > EXTENDED_NAME_MAX_LENGTH) return false;
+    for (const char *entry = EXTENDED_NAMES; *entry; entry++) {
+        unsigned matched = 0;
+        while (matched < length && entry[matched] == name[matched]) matched++;
+        if (matched == length && entry[length] == ' ') return true;
+        while (*entry != ' ') entry++;
+    }
+    return false;
 }
 
 static bool html_entity_alpha(int32_t character) {
