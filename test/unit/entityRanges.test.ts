@@ -42,10 +42,10 @@ test('parses complete named and numeric character-reference ranges', () => {
   }
 });
 
-test('distinguishes text ampersands from complete and legacy character references', () => {
+test('distinguishes text ampersands from terminated and legacy character references', () => {
   const parser = new Parser().setLanguage(language);
   try {
-    const content = '?a=1&b=2&amp;c=3 &notin; &amp;complete';
+    const content = '?a=1&b=2&amp;c=3 &notin; &unknown; &amp;complete';
     for (const tag of ['p', 'title', 'textarea']) {
       const source = `<${tag}>${content}</${tag}><br>`;
       const tree = parser.parse(source)!;
@@ -54,6 +54,7 @@ test('distinguishes text ampersands from complete and legacy character reference
         expect(tree.rootNode.descendantsOfType('entity').map((node) => node.text)).toEqual([
           '&amp;',
           '&notin;',
+          '&unknown;',
           '&amp;',
         ]);
         expect(tree.rootNode.firstNamedChild?.text).toBe(`<${tag}>${content}</${tag}>`);
@@ -69,9 +70,14 @@ test('distinguishes text ampersands from complete and legacy character reference
 
 test('recovers the exact named prefix in legacy text references', () => {
   const parser = new Parser().setLanguage(language);
-  const tree = parser.parse('<p>&notit; &copycat;</p>')!;
+  const tree = parser.parse('<p>&notit; &copycat &ampnbsp; c-&gtvals;</p>')!;
   try {
-    expect(tree.rootNode.descendantsOfType('entity').map((node) => node.text)).toEqual(['&not', '&copy']);
+    expect(tree.rootNode.descendantsOfType('entity').map((node) => node.text)).toEqual([
+      '&not',
+      '&copy',
+      '&amp',
+      '&gt',
+    ]);
   } finally {
     tree.delete();
     parser.delete();

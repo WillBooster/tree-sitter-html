@@ -55,8 +55,11 @@ Attribute values use distinct `unquoted_attribute_value`, `singlequoted_attribut
 without surrounding whitespace. Recognized named and numeric character references are `entity` children of the content
 node. Other content, including literal ampersands, has no child nodes. The quote-free content of a value is its
 `attribute_value` or `unquoted_attribute_value` node.
-Legacy names without a semicolon remain literal before an ASCII letter, digit, or `=`; unknown names and incomplete
-numeric prefixes remain literal. Comments are document or element content and are not accepted between attributes.
+In text and attribute values, `&` followed by ASCII letters and digits that start with a letter and end at a semicolon is an
+`entity` node, whether or not the HTML Standard defines the name. Without a semicolon, only the standard's legacy names
+are. In text, a legacy name also ends the reference inside a longer undefined name, so `&ampnbsp;` starts with the entity
+`&amp`. In attribute values, legacy names remain literal before an ASCII letter, digit, or `=`. Incomplete numeric prefixes remain
+literal. Comments are document or element content and are not accepted between attributes.
 Comment-shaped text inside a quoted value remains part of that value. Whitespace after `=` separates the operator from
 the value, so `noval= bool` remains one attribute with the unquoted value `bool`.
 
@@ -170,9 +173,6 @@ by every checkout.
 
 CI also runs these tests on Linux arm64, where the CLI compiles the parser and the scanner natively, and fuzzes
 both with libFuzzer and sanitizers (`.github/workflows/robustness.yml`).
-
-Run `script/generate-entities` with Python 3.8 or later when refreshing the HTML Standard's named-reference data, then regenerate
-and commit `src/`. The command reads the official `entities.json` over HTTPS.
 
 ### References
 

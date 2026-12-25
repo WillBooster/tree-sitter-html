@@ -12,7 +12,7 @@ test('exposes references inside complete quoted and unquoted attribute values', 
   const parser = new Parser().setLanguage(language);
   try {
     for (const delimiter of ['"', "'", '']) {
-      const value = '😀before&amp;&#128512;&#X000041;&CounterClockwiseContourIntegral;&amp;after';
+      const value = '😀before&amp;&#128512;&#X000041;&CounterClockwiseContourIntegral;&notit;&amp;after';
       const source = `<a title= ${delimiter}${value}${delimiter}>body&amp;tail</a><p>after</p>`;
       const tree = parser.parse(source)!;
       try {
@@ -21,7 +21,7 @@ test('exposes references inside complete quoted and unquoted attribute values', 
         expect(attribute).toHaveLength(1);
         expect(attribute[0]!.text).toBe(value);
         const references = attribute[0]!.descendantsOfType('entity');
-        const spellings = ['&amp;', '&#128512;', '&#X000041;', '&CounterClockwiseContourIntegral;', '&amp;'];
+        const spellings = ['&amp;', '&#128512;', '&#X000041;', '&CounterClockwiseContourIntegral;', '&notit;', '&amp;'];
         expect(references.map((node) => node.text)).toEqual(spellings);
         let offset = source.indexOf(value) + '😀before'.length;
         const ranges = spellings.map((spelling) => {
@@ -47,7 +47,7 @@ test('keeps ambiguous ampersands and incomplete references in the attribute valu
   const parser = new Parser().setLanguage(language);
   try {
     for (const delimiter of ['"', "'"]) {
-      const value = ' ?a=1&b=2 &copy=1 &copycat; &notit; &unknown; &# &#x &#X; ';
+      const value = ' ?a=1&b=2 &copy=1 &copycat &notit &unknown &# &#x &#X; ';
       const source = `<a href=${delimiter}${value}${delimiter}></a><p>after</p>`;
       const tree = parser.parse(source)!;
       try {
@@ -68,7 +68,7 @@ test('keeps ambiguous ampersands and incomplete references in the attribute valu
 test('keeps literal ampersands inside one unquoted value before the next attribute', () => {
   const parser = new Parser().setLanguage(language);
   try {
-    const value = 'left&copycat;&notit;&unknown;&#&#x&' + 'a'.repeat(64) + 'right';
+    const value = 'left&copycat&notit&unknown&#&#x&' + 'a'.repeat(64) + 'right';
     const tree = parser.parse(`<a title=${value} other="keep&amp;me"></a><p>after</p>`)!;
     try {
       expect(tree.rootNode.hasError).toBe(false);
@@ -147,7 +147,7 @@ test('keeps comment-shaped attribute content literal and comments outside tags a
 test('keeps a contiguous slash in unquoted values and distinguishes separated self-closing delimiters', () => {
   const parser = new Parser().setLanguage(language);
   try {
-    for (const value of ['foo&amp;/', 'foo&/', 'foo/', '&amp;/', '&/', '&#65/', '&unknown;/']) {
+    for (const value of ['foo&amp;/', 'foo&/', 'foo/', '&amp;/', '&/', '&#65/', '&unknown/']) {
       const source = `<a title=${value}>body</a><p>after</p>`;
       const tree = parser.parse(source)!;
       try {
@@ -202,7 +202,7 @@ test('preserves raw-text elements after an unterminated unquoted start tag', () 
   const parser = new Parser().setLanguage(language);
   try {
     for (const tag of ['script', 'style']) {
-      for (const value of ['x', 'x&amp;y', 'x&unknown;', 'x&', 'x/']) {
+      for (const value of ['x', 'x&amp;y', 'x&unknown', 'x&', 'x/']) {
         for (const gap of ['', ' ', '\n']) {
           const body = value === 'x' ? 'a' : 'content "<b>" & value';
           const source = `<img src=${value}${gap}<${tag}>${body}</${tag}><p>after</p>`;
@@ -246,7 +246,7 @@ test('exposes only references as children of values containing literal ampersand
   const parser = new Parser().setLanguage(language);
   try {
     for (const quote of ['"', "'", '']) {
-      const value = quote ? 'a && b &amp; c &unknown;' : 'a&&b&amp;c&unknown;';
+      const value = quote ? 'a && b &amp; c &unknown' : 'a&&b&amp;c&unknown';
       const source = `<a title=${quote}${value}${quote}></a><p>after</p>`;
       const tree = parser.parse(source)!;
       try {
@@ -271,7 +271,7 @@ test('preserves non-ASCII whitespace before references in unquoted values', () =
   const parser = new Parser().setLanguage(language);
   try {
     for (const space of ['\u3000', '\u00A0', '\u2003', '\u200B', '\u0085', '\u2028', '\u2029']) {
-      for (const reference of ['&amp;', '&unknown;', '&&x']) {
+      for (const reference of ['&amp;', '&unknown', '&&x']) {
         const value = space + reference;
         const source = `<a title= \t${value}></a><p>after</p>`;
         const tree = parser.parse(source)!;
