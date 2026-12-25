@@ -7,154 +7,175 @@
 #include <string.h>
 #include <wctype.h>
 
-#define TAG_NAME_MAX_LENGTH 14
+#define TAG_NAME_MAX_LENGTH 10
+
+enum {
+    TAG_VOID = 1 << 0,
+    TAG_CLOSES_PARAGRAPH = 1 << 1,
+    TAG_STARTS_TABLE_SECTION = 1 << 2,
+    TAG_ALLOWED_IN_HEAD = 1 << 3,
+    TAG_ENDS_ON_OPEN = 1 << 4,
+    TAG_RAW = 1 << 5,
+    TAG_RCDATA = 1 << 6,
+};
+
+// Lists only the names that affect parsing, grouped by length so that the name table needs no separators or lengths.
+#define TAGS_1(TAG) \
+    TAG(P, TAG_CLOSES_PARAGRAPH | TAG_ENDS_ON_OPEN)
+
+#define TAGS_2(TAG) \
+    TAG(BR, TAG_VOID) \
+    TAG(DD, TAG_CLOSES_PARAGRAPH | TAG_ENDS_ON_OPEN) \
+    TAG(DL, TAG_CLOSES_PARAGRAPH) \
+    TAG(DT, TAG_CLOSES_PARAGRAPH | TAG_ENDS_ON_OPEN) \
+    TAG(H1, TAG_CLOSES_PARAGRAPH) \
+    TAG(H2, TAG_CLOSES_PARAGRAPH) \
+    TAG(H3, TAG_CLOSES_PARAGRAPH) \
+    TAG(H4, TAG_CLOSES_PARAGRAPH) \
+    TAG(H5, TAG_CLOSES_PARAGRAPH) \
+    TAG(H6, TAG_CLOSES_PARAGRAPH) \
+    TAG(HR, TAG_VOID | TAG_CLOSES_PARAGRAPH) \
+    TAG(LI, TAG_CLOSES_PARAGRAPH | TAG_ENDS_ON_OPEN) \
+    TAG(OL, TAG_CLOSES_PARAGRAPH) \
+    TAG(RB, TAG_ENDS_ON_OPEN) \
+    TAG(RP, TAG_ENDS_ON_OPEN) \
+    TAG(RT, TAG_ENDS_ON_OPEN) \
+    TAG(TD, TAG_CLOSES_PARAGRAPH | TAG_ENDS_ON_OPEN) \
+    TAG(TH, TAG_CLOSES_PARAGRAPH | TAG_ENDS_ON_OPEN) \
+    TAG(TR, TAG_CLOSES_PARAGRAPH | TAG_ENDS_ON_OPEN) \
+    TAG(UL, TAG_CLOSES_PARAGRAPH)
+
+#define TAGS_3(TAG) \
+    TAG(COL, TAG_VOID | TAG_CLOSES_PARAGRAPH | TAG_STARTS_TABLE_SECTION) \
+    TAG(DIV, TAG_CLOSES_PARAGRAPH) \
+    TAG(IMG, TAG_VOID) \
+    TAG(NAV, TAG_CLOSES_PARAGRAPH) \
+    TAG(PRE, TAG_CLOSES_PARAGRAPH) \
+    TAG(SVG, 0) \
+    TAG(WBR, TAG_VOID) \
+    TAG(XMP, TAG_RAW)
+
+#define TAGS_4(TAG) \
+    TAG(AREA, TAG_VOID) \
+    TAG(BASE, TAG_VOID | TAG_ALLOWED_IN_HEAD) \
+    TAG(FORM, TAG_CLOSES_PARAGRAPH) \
+    TAG(HEAD, TAG_ENDS_ON_OPEN) \
+    TAG(LINK, TAG_VOID | TAG_ALLOWED_IN_HEAD) \
+    TAG(MAIN, TAG_CLOSES_PARAGRAPH) \
+    TAG(MENU, TAG_CLOSES_PARAGRAPH) \
+    TAG(META, TAG_VOID | TAG_ALLOWED_IN_HEAD)
+
+#define TAGS_5(TAG) \
+    TAG(ASIDE, TAG_CLOSES_PARAGRAPH) \
+    TAG(EMBED, TAG_VOID) \
+    TAG(FRAME, TAG_VOID) \
+    TAG(IMAGE, TAG_VOID) \
+    TAG(INPUT, TAG_VOID) \
+    TAG(PARAM, TAG_VOID) \
+    TAG(STYLE, TAG_ALLOWED_IN_HEAD) \
+    TAG(TABLE, TAG_CLOSES_PARAGRAPH) \
+    TAG(TBODY, TAG_CLOSES_PARAGRAPH | TAG_STARTS_TABLE_SECTION | TAG_ENDS_ON_OPEN) \
+    TAG(TFOOT, TAG_CLOSES_PARAGRAPH | TAG_STARTS_TABLE_SECTION | TAG_ENDS_ON_OPEN) \
+    TAG(THEAD, TAG_CLOSES_PARAGRAPH | TAG_STARTS_TABLE_SECTION | TAG_ENDS_ON_OPEN) \
+    TAG(TITLE, TAG_ALLOWED_IN_HEAD | TAG_RCDATA) \
+    TAG(TRACK, TAG_VOID)
+
+#define TAGS_6(TAG) \
+    TAG(DIALOG, TAG_CLOSES_PARAGRAPH) \
+    TAG(FIGURE, TAG_CLOSES_PARAGRAPH) \
+    TAG(FOOTER, TAG_CLOSES_PARAGRAPH) \
+    TAG(HEADER, TAG_CLOSES_PARAGRAPH) \
+    TAG(HGROUP, TAG_CLOSES_PARAGRAPH) \
+    TAG(IFRAME, TAG_RAW) \
+    TAG(KEYGEN, TAG_VOID) \
+    TAG(NEXTID, TAG_VOID) \
+    TAG(OPTION, TAG_ENDS_ON_OPEN) \
+    TAG(SCRIPT, TAG_ALLOWED_IN_HEAD) \
+    TAG(SEARCH, TAG_CLOSES_PARAGRAPH) \
+    TAG(SOURCE, TAG_VOID)
+
+#define TAGS_7(TAG) \
+    TAG(ADDRESS, TAG_CLOSES_PARAGRAPH) \
+    TAG(ARTICLE, TAG_CLOSES_PARAGRAPH) \
+    TAG(BGSOUND, TAG_VOID | TAG_ALLOWED_IN_HEAD) \
+    TAG(CAPTION, TAG_CLOSES_PARAGRAPH | TAG_STARTS_TABLE_SECTION | TAG_ENDS_ON_OPEN) \
+    TAG(COMMAND, TAG_VOID) \
+    TAG(DETAILS, TAG_CLOSES_PARAGRAPH) \
+    TAG(ISINDEX, TAG_VOID) \
+    TAG(NOEMBED, TAG_RAW) \
+    TAG(SECTION, TAG_CLOSES_PARAGRAPH) \
+    TAG(SUMMARY, TAG_CLOSES_PARAGRAPH)
+
+#define TAGS_8(TAG) \
+    TAG(BASEFONT, TAG_VOID | TAG_ALLOWED_IN_HEAD) \
+    TAG(COLGROUP, TAG_CLOSES_PARAGRAPH | TAG_STARTS_TABLE_SECTION | TAG_ENDS_ON_OPEN) \
+    TAG(FIELDSET, TAG_CLOSES_PARAGRAPH) \
+    TAG(MENUITEM, TAG_VOID) \
+    TAG(NOFRAMES, TAG_ALLOWED_IN_HEAD | TAG_RAW) \
+    TAG(NOSCRIPT, TAG_ALLOWED_IN_HEAD) \
+    TAG(OPTGROUP, TAG_ENDS_ON_OPEN) \
+    TAG(TEMPLATE, TAG_ALLOWED_IN_HEAD) \
+    TAG(TEXTAREA, TAG_RCDATA)
+
+#define TAGS_9(TAG) \
+    TAG(PLAINTEXT, 0)
+
+#define TAGS_10(TAG) \
+    TAG(BLOCKQUOTE, TAG_CLOSES_PARAGRAPH) \
+    TAG(FIGCAPTION, TAG_CLOSES_PARAGRAPH)
+
+#define TAG_TYPE(name, flags) name,
+#define TAG_FLAG(name, flags) flags,
+#define TAG_STRING(name, flags) #name
 
 typedef enum {
-    AREA,
-    BASE,
-    BASEFONT,
-    BGSOUND,
-    BR,
-    COL,
-    COMMAND,
-    EMBED,
-    FRAME,
-    HR,
-    IMAGE,
-    IMG,
-    INPUT,
-    ISINDEX,
-    KEYGEN,
-    LINK,
-    MENUITEM,
-    META,
-    NEXTID,
-    PARAM,
-    SOURCE,
-    TRACK,
-    WBR,
-    END_OF_VOID_TAGS,
-
-    A,
-    ANNOTATION_XML,
-    ABBR,
-    ADDRESS,
-    ARTICLE,
-    ASIDE,
-    AUDIO,
-    B,
-    BDI,
-    BDO,
-    BLOCKQUOTE,
-    BODY,
-    BUTTON,
-    CANVAS,
-    CAPTION,
-    CITE,
-    CODE,
-    COLGROUP,
-    DATA,
-    DATALIST,
-    DD,
-    DEL,
-    DETAILS,
-    DFN,
-    DIALOG,
-    DIV,
-    DL,
-    DT,
-    EM,
-    FIELDSET,
-    FIGCAPTION,
-    FIGURE,
-    FOOTER,
-    FORM,
-    H1,
-    H2,
-    H3,
-    H4,
-    H5,
-    H6,
-    HEAD,
-    HEADER,
-    HGROUP,
-    HTML,
-    I,
-    IFRAME,
-    INS,
-    KBD,
-    LABEL,
-    LEGEND,
-    LI,
-    MAIN,
-    MAP,
-    MARK,
-    MATH,
-    MENU,
-    METER,
-    NAV,
-    NOSCRIPT,
-    OBJECT,
-    OL,
-    OPTGROUP,
-    OPTION,
-    OUTPUT,
-    P,
-    PICTURE,
-    PRE,
-    PROGRESS,
-    Q,
-    RB,
-    RP,
-    RT,
-    RTC,
-    RUBY,
-    S,
-    SAMP,
-    SCRIPT,
-    SECTION,
-    SELECT,
-    SLOT,
-    SMALL,
-    SPAN,
-    STRONG,
-    STYLE,
-    SUB,
-    SUMMARY,
-    SUP,
-    SVG,
-    TABLE,
-    TBODY,
-    TD,
-    TEMPLATE,
-    TEXTAREA,
-    TFOOT,
-    TH,
-    THEAD,
-    TIME,
-    TITLE,
-    TR,
-    U,
-    UL,
-    VAR,
-    VIDEO,
-
-    ANNOTATION_XML_HTML,
+    TAGS_1(TAG_TYPE)
+    TAGS_2(TAG_TYPE)
+    TAGS_3(TAG_TYPE)
+    TAGS_4(TAG_TYPE)
+    TAGS_5(TAG_TYPE)
+    TAGS_6(TAG_TYPE)
+    TAGS_7(TAG_TYPE)
+    TAGS_8(TAG_TYPE)
+    TAGS_9(TAG_TYPE)
+    TAGS_10(TAG_TYPE)
     CUSTOM,
-
-    END_,
 } TagType;
+
+static const uint8_t TAG_FLAGS[] = {
+    TAGS_1(TAG_FLAG)
+    TAGS_2(TAG_FLAG)
+    TAGS_3(TAG_FLAG)
+    TAGS_4(TAG_FLAG)
+    TAGS_5(TAG_FLAG)
+    TAGS_6(TAG_FLAG)
+    TAGS_7(TAG_FLAG)
+    TAGS_8(TAG_FLAG)
+    TAGS_9(TAG_FLAG)
+    TAGS_10(TAG_FLAG)
+    0,
+};
+
+static const struct {
+    const char *names;
+    uint8_t first;
+} TAG_NAMES[TAG_NAME_MAX_LENGTH + 1] = {
+    [1] = {TAGS_1(TAG_STRING), P},
+    [2] = {TAGS_2(TAG_STRING), BR},
+    [3] = {TAGS_3(TAG_STRING), COL},
+    [4] = {TAGS_4(TAG_STRING), AREA},
+    [5] = {TAGS_5(TAG_STRING), ASIDE},
+    [6] = {TAGS_6(TAG_STRING), DIALOG},
+    [7] = {TAGS_7(TAG_STRING), ADDRESS},
+    [8] = {TAGS_8(TAG_STRING), BASEFONT},
+    [9] = {TAGS_9(TAG_STRING), PLAINTEXT},
+    [10] = {TAGS_10(TAG_STRING), BLOCKQUOTE},
+};
 
 typedef Array(char) String;
 
 #define TAG_INLINE_CAPACITY (sizeof(String) >= 16 ? 22 : 14)
 #define TAG_HEAP_MARKER 0xFF
-
-typedef struct {
-    char tag_name[TAG_NAME_MAX_LENGTH + 1];
-    uint8_t name_length;
-    uint8_t tag_type;
-} TagMapEntry;
 
 typedef struct {
     union {
@@ -165,233 +186,10 @@ typedef struct {
     uint8_t inline_size;
 } Tag;
 
-#define TAG_MAP_ENTRY(name, type) {name, sizeof(name) - 1, type}
-
-static const TagMapEntry TAG_TYPES_BY_TAG_NAME[] = {
-    TAG_MAP_ENTRY("A", A),
-    TAG_MAP_ENTRY("ABBR", ABBR),
-    TAG_MAP_ENTRY("ADDRESS", ADDRESS),
-    TAG_MAP_ENTRY("ANNOTATION-XML", ANNOTATION_XML),
-    TAG_MAP_ENTRY("AREA", AREA),
-    TAG_MAP_ENTRY("ARTICLE", ARTICLE),
-    TAG_MAP_ENTRY("ASIDE", ASIDE),
-    TAG_MAP_ENTRY("AUDIO", AUDIO),
-    TAG_MAP_ENTRY("B", B),
-    TAG_MAP_ENTRY("BASE", BASE),
-    TAG_MAP_ENTRY("BASEFONT", BASEFONT),
-    TAG_MAP_ENTRY("BDI", BDI),
-    TAG_MAP_ENTRY("BDO", BDO),
-    TAG_MAP_ENTRY("BGSOUND", BGSOUND),
-    TAG_MAP_ENTRY("BLOCKQUOTE", BLOCKQUOTE),
-    TAG_MAP_ENTRY("BODY", BODY),
-    TAG_MAP_ENTRY("BR", BR),
-    TAG_MAP_ENTRY("BUTTON", BUTTON),
-    TAG_MAP_ENTRY("CANVAS", CANVAS),
-    TAG_MAP_ENTRY("CAPTION", CAPTION),
-    TAG_MAP_ENTRY("CITE", CITE),
-    TAG_MAP_ENTRY("CODE", CODE),
-    TAG_MAP_ENTRY("COL", COL),
-    TAG_MAP_ENTRY("COLGROUP", COLGROUP),
-    TAG_MAP_ENTRY("COMMAND", COMMAND),
-    TAG_MAP_ENTRY("DATA", DATA),
-    TAG_MAP_ENTRY("DATALIST", DATALIST),
-    TAG_MAP_ENTRY("DD", DD),
-    TAG_MAP_ENTRY("DEL", DEL),
-    TAG_MAP_ENTRY("DETAILS", DETAILS),
-    TAG_MAP_ENTRY("DFN", DFN),
-    TAG_MAP_ENTRY("DIALOG", DIALOG),
-    TAG_MAP_ENTRY("DIV", DIV),
-    TAG_MAP_ENTRY("DL", DL),
-    TAG_MAP_ENTRY("DT", DT),
-    TAG_MAP_ENTRY("EM", EM),
-    TAG_MAP_ENTRY("EMBED", EMBED),
-    TAG_MAP_ENTRY("FIELDSET", FIELDSET),
-    TAG_MAP_ENTRY("FIGCAPTION", FIGCAPTION),
-    TAG_MAP_ENTRY("FIGURE", FIGURE),
-    TAG_MAP_ENTRY("FOOTER", FOOTER),
-    TAG_MAP_ENTRY("FORM", FORM),
-    TAG_MAP_ENTRY("FRAME", FRAME),
-    TAG_MAP_ENTRY("H1", H1),
-    TAG_MAP_ENTRY("H2", H2),
-    TAG_MAP_ENTRY("H3", H3),
-    TAG_MAP_ENTRY("H4", H4),
-    TAG_MAP_ENTRY("H5", H5),
-    TAG_MAP_ENTRY("H6", H6),
-    TAG_MAP_ENTRY("HEAD", HEAD),
-    TAG_MAP_ENTRY("HEADER", HEADER),
-    TAG_MAP_ENTRY("HGROUP", HGROUP),
-    TAG_MAP_ENTRY("HR", HR),
-    TAG_MAP_ENTRY("HTML", HTML),
-    TAG_MAP_ENTRY("I", I),
-    TAG_MAP_ENTRY("IFRAME", IFRAME),
-    TAG_MAP_ENTRY("IMAGE", IMAGE),
-    TAG_MAP_ENTRY("IMG", IMG),
-    TAG_MAP_ENTRY("INPUT", INPUT),
-    TAG_MAP_ENTRY("INS", INS),
-    TAG_MAP_ENTRY("ISINDEX", ISINDEX),
-    TAG_MAP_ENTRY("KBD", KBD),
-    TAG_MAP_ENTRY("KEYGEN", KEYGEN),
-    TAG_MAP_ENTRY("LABEL", LABEL),
-    TAG_MAP_ENTRY("LEGEND", LEGEND),
-    TAG_MAP_ENTRY("LI", LI),
-    TAG_MAP_ENTRY("LINK", LINK),
-    TAG_MAP_ENTRY("MAIN", MAIN),
-    TAG_MAP_ENTRY("MAP", MAP),
-    TAG_MAP_ENTRY("MARK", MARK),
-    TAG_MAP_ENTRY("MATH", MATH),
-    TAG_MAP_ENTRY("MENU", MENU),
-    TAG_MAP_ENTRY("MENUITEM", MENUITEM),
-    TAG_MAP_ENTRY("META", META),
-    TAG_MAP_ENTRY("METER", METER),
-    TAG_MAP_ENTRY("NAV", NAV),
-    TAG_MAP_ENTRY("NEXTID", NEXTID),
-    TAG_MAP_ENTRY("NOSCRIPT", NOSCRIPT),
-    TAG_MAP_ENTRY("OBJECT", OBJECT),
-    TAG_MAP_ENTRY("OL", OL),
-    TAG_MAP_ENTRY("OPTGROUP", OPTGROUP),
-    TAG_MAP_ENTRY("OPTION", OPTION),
-    TAG_MAP_ENTRY("OUTPUT", OUTPUT),
-    TAG_MAP_ENTRY("P", P),
-    TAG_MAP_ENTRY("PARAM", PARAM),
-    TAG_MAP_ENTRY("PICTURE", PICTURE),
-    TAG_MAP_ENTRY("PRE", PRE),
-    TAG_MAP_ENTRY("PROGRESS", PROGRESS),
-    TAG_MAP_ENTRY("Q", Q),
-    TAG_MAP_ENTRY("RB", RB),
-    TAG_MAP_ENTRY("RP", RP),
-    TAG_MAP_ENTRY("RT", RT),
-    TAG_MAP_ENTRY("RTC", RTC),
-    TAG_MAP_ENTRY("RUBY", RUBY),
-    TAG_MAP_ENTRY("S", S),
-    TAG_MAP_ENTRY("SAMP", SAMP),
-    TAG_MAP_ENTRY("SCRIPT", SCRIPT),
-    TAG_MAP_ENTRY("SECTION", SECTION),
-    TAG_MAP_ENTRY("SELECT", SELECT),
-    TAG_MAP_ENTRY("SLOT", SLOT),
-    TAG_MAP_ENTRY("SMALL", SMALL),
-    TAG_MAP_ENTRY("SOURCE", SOURCE),
-    TAG_MAP_ENTRY("SPAN", SPAN),
-    TAG_MAP_ENTRY("STRONG", STRONG),
-    TAG_MAP_ENTRY("STYLE", STYLE),
-    TAG_MAP_ENTRY("SUB", SUB),
-    TAG_MAP_ENTRY("SUMMARY", SUMMARY),
-    TAG_MAP_ENTRY("SUP", SUP),
-    TAG_MAP_ENTRY("SVG", SVG),
-    TAG_MAP_ENTRY("TABLE", TABLE),
-    TAG_MAP_ENTRY("TBODY", TBODY),
-    TAG_MAP_ENTRY("TD", TD),
-    TAG_MAP_ENTRY("TEMPLATE", TEMPLATE),
-    TAG_MAP_ENTRY("TEXTAREA", TEXTAREA),
-    TAG_MAP_ENTRY("TFOOT", TFOOT),
-    TAG_MAP_ENTRY("TH", TH),
-    TAG_MAP_ENTRY("THEAD", THEAD),
-    TAG_MAP_ENTRY("TIME", TIME),
-    TAG_MAP_ENTRY("TITLE", TITLE),
-    TAG_MAP_ENTRY("TR", TR),
-    TAG_MAP_ENTRY("TRACK", TRACK),
-    TAG_MAP_ENTRY("U", U),
-    TAG_MAP_ENTRY("UL", UL),
-    TAG_MAP_ENTRY("VAR", VAR),
-    TAG_MAP_ENTRY("VIDEO", VIDEO),
-    TAG_MAP_ENTRY("WBR", WBR),
-};
-
-#undef TAG_MAP_ENTRY
-
-enum {
-    TAG_CLOSES_PARAGRAPH = 1 << 0,
-    TAG_STARTS_TABLE_SECTION = 1 << 1,
-    TAG_ALLOWED_IN_HEAD = 1 << 2,
-    TAG_BREAKS_OUT_OF_FOREIGN = 1 << 3,
-    TAG_ENDS_ON_OPEN = 1 << 4,
-};
-
-static const uint8_t TAG_FLAGS[END_] = {
-    [BASE] = TAG_ALLOWED_IN_HEAD,
-    [BASEFONT] = TAG_ALLOWED_IN_HEAD,
-    [BGSOUND] = TAG_ALLOWED_IN_HEAD,
-    [BR] = TAG_BREAKS_OUT_OF_FOREIGN,
-    [COL] = TAG_CLOSES_PARAGRAPH | TAG_STARTS_TABLE_SECTION,
-    [EMBED] = TAG_BREAKS_OUT_OF_FOREIGN,
-    [HR] = TAG_CLOSES_PARAGRAPH | TAG_BREAKS_OUT_OF_FOREIGN,
-    [IMG] = TAG_BREAKS_OUT_OF_FOREIGN,
-    [LINK] = TAG_ALLOWED_IN_HEAD,
-    [META] = TAG_ALLOWED_IN_HEAD | TAG_BREAKS_OUT_OF_FOREIGN,
-    [ADDRESS] = TAG_CLOSES_PARAGRAPH,
-    [ARTICLE] = TAG_CLOSES_PARAGRAPH,
-    [ASIDE] = TAG_CLOSES_PARAGRAPH,
-    [B] = TAG_BREAKS_OUT_OF_FOREIGN,
-    [BLOCKQUOTE] = TAG_CLOSES_PARAGRAPH | TAG_BREAKS_OUT_OF_FOREIGN,
-    [BODY] = TAG_BREAKS_OUT_OF_FOREIGN | TAG_ENDS_ON_OPEN,
-    [CAPTION] = TAG_CLOSES_PARAGRAPH | TAG_STARTS_TABLE_SECTION | TAG_ENDS_ON_OPEN,
-    [CODE] = TAG_BREAKS_OUT_OF_FOREIGN,
-    [COLGROUP] = TAG_CLOSES_PARAGRAPH | TAG_STARTS_TABLE_SECTION | TAG_ENDS_ON_OPEN,
-    [DD] = TAG_CLOSES_PARAGRAPH | TAG_BREAKS_OUT_OF_FOREIGN | TAG_ENDS_ON_OPEN,
-    [DETAILS] = TAG_CLOSES_PARAGRAPH,
-    [DIALOG] = TAG_CLOSES_PARAGRAPH,
-    [DIV] = TAG_CLOSES_PARAGRAPH | TAG_BREAKS_OUT_OF_FOREIGN,
-    [DL] = TAG_CLOSES_PARAGRAPH | TAG_BREAKS_OUT_OF_FOREIGN,
-    [DT] = TAG_CLOSES_PARAGRAPH | TAG_BREAKS_OUT_OF_FOREIGN | TAG_ENDS_ON_OPEN,
-    [EM] = TAG_BREAKS_OUT_OF_FOREIGN,
-    [FIELDSET] = TAG_CLOSES_PARAGRAPH,
-    [FIGCAPTION] = TAG_CLOSES_PARAGRAPH,
-    [FIGURE] = TAG_CLOSES_PARAGRAPH,
-    [FOOTER] = TAG_CLOSES_PARAGRAPH,
-    [FORM] = TAG_CLOSES_PARAGRAPH,
-    [H1] = TAG_CLOSES_PARAGRAPH | TAG_BREAKS_OUT_OF_FOREIGN,
-    [H2] = TAG_CLOSES_PARAGRAPH | TAG_BREAKS_OUT_OF_FOREIGN,
-    [H3] = TAG_CLOSES_PARAGRAPH | TAG_BREAKS_OUT_OF_FOREIGN,
-    [H4] = TAG_CLOSES_PARAGRAPH | TAG_BREAKS_OUT_OF_FOREIGN,
-    [H5] = TAG_CLOSES_PARAGRAPH | TAG_BREAKS_OUT_OF_FOREIGN,
-    [H6] = TAG_CLOSES_PARAGRAPH | TAG_BREAKS_OUT_OF_FOREIGN,
-    [HEAD] = TAG_BREAKS_OUT_OF_FOREIGN | TAG_ENDS_ON_OPEN,
-    [HEADER] = TAG_CLOSES_PARAGRAPH,
-    [HGROUP] = TAG_CLOSES_PARAGRAPH,
-    [HTML] = TAG_ENDS_ON_OPEN,
-    [I] = TAG_BREAKS_OUT_OF_FOREIGN,
-    [LI] = TAG_CLOSES_PARAGRAPH | TAG_BREAKS_OUT_OF_FOREIGN | TAG_ENDS_ON_OPEN,
-    [MAIN] = TAG_CLOSES_PARAGRAPH,
-    [MENU] = TAG_CLOSES_PARAGRAPH | TAG_BREAKS_OUT_OF_FOREIGN,
-    [NAV] = TAG_CLOSES_PARAGRAPH,
-    [NOSCRIPT] = TAG_ALLOWED_IN_HEAD,
-    [OL] = TAG_CLOSES_PARAGRAPH | TAG_BREAKS_OUT_OF_FOREIGN,
-    [OPTGROUP] = TAG_ENDS_ON_OPEN,
-    [OPTION] = TAG_ENDS_ON_OPEN,
-    [P] = TAG_CLOSES_PARAGRAPH | TAG_BREAKS_OUT_OF_FOREIGN | TAG_ENDS_ON_OPEN,
-    [PRE] = TAG_CLOSES_PARAGRAPH | TAG_BREAKS_OUT_OF_FOREIGN,
-    [RB] = TAG_ENDS_ON_OPEN,
-    [RP] = TAG_ENDS_ON_OPEN,
-    [RT] = TAG_ENDS_ON_OPEN,
-    [RUBY] = TAG_BREAKS_OUT_OF_FOREIGN,
-    [S] = TAG_BREAKS_OUT_OF_FOREIGN,
-    [SCRIPT] = TAG_ALLOWED_IN_HEAD,
-    [SECTION] = TAG_CLOSES_PARAGRAPH,
-    [SMALL] = TAG_BREAKS_OUT_OF_FOREIGN,
-    [SPAN] = TAG_BREAKS_OUT_OF_FOREIGN,
-    [STRONG] = TAG_BREAKS_OUT_OF_FOREIGN,
-    [STYLE] = TAG_ALLOWED_IN_HEAD,
-    [SUB] = TAG_BREAKS_OUT_OF_FOREIGN,
-    [SUMMARY] = TAG_CLOSES_PARAGRAPH,
-    [SUP] = TAG_BREAKS_OUT_OF_FOREIGN,
-    [TABLE] = TAG_CLOSES_PARAGRAPH | TAG_BREAKS_OUT_OF_FOREIGN,
-    [TBODY] = TAG_CLOSES_PARAGRAPH | TAG_STARTS_TABLE_SECTION | TAG_ENDS_ON_OPEN,
-    [TD] = TAG_CLOSES_PARAGRAPH | TAG_ENDS_ON_OPEN,
-    [TEMPLATE] = TAG_ALLOWED_IN_HEAD,
-    [TFOOT] = TAG_CLOSES_PARAGRAPH | TAG_STARTS_TABLE_SECTION | TAG_ENDS_ON_OPEN,
-    [TH] = TAG_CLOSES_PARAGRAPH | TAG_ENDS_ON_OPEN,
-    [THEAD] = TAG_CLOSES_PARAGRAPH | TAG_STARTS_TABLE_SECTION | TAG_ENDS_ON_OPEN,
-    [TITLE] = TAG_ALLOWED_IN_HEAD,
-    [TR] = TAG_CLOSES_PARAGRAPH | TAG_ENDS_ON_OPEN,
-    [U] = TAG_BREAKS_OUT_OF_FOREIGN,
-    [UL] = TAG_CLOSES_PARAGRAPH | TAG_BREAKS_OUT_OF_FOREIGN,
-    [VAR] = TAG_BREAKS_OUT_OF_FOREIGN,
-};
-
 static inline const char *tag_custom_name(const Tag *tag, unsigned *size);
 static void scan_custom_tag_tail(TSLexer *lexer, Tag *tag, const char *prefix, unsigned length);
 static inline Tag tag_from_slice(const char *contents, unsigned size);
 static TagType tag_type_for_name_slice(const char *contents, unsigned size);
-static int compare_tag_entry(const char *contents, unsigned size, const TagMapEntry *entry);
 static inline bool is_tag_name_char(int32_t character);
 static inline bool is_html_whitespace(int32_t character);
 static inline int32_t ascii_upper(int32_t character);
@@ -408,10 +206,6 @@ static inline bool is_unicode_whitespace(int32_t c) {
 
 #define SLICE_EQ_LITERAL(contents, size, literal) \
     slice_eq((contents), (size), (literal), sizeof(literal) - 1)
-
-#define TAG_CUSTOM_EQ(tag, literal) \
-    (sizeof(char[sizeof(literal) - 1 <= TAG_INLINE_CAPACITY ? 1 : -1]) && \
-     SLICE_EQ_LITERAL((tag)->inline_name, (tag)->inline_size, (literal)))
 
 static inline const char *tag_custom_name(const Tag *tag, unsigned *size) {
     if (tag->inline_size == TAG_HEAP_MARKER) {
@@ -474,31 +268,12 @@ static inline Tag tag_from_slice(const char *contents, unsigned size) {
 }
 
 static TagType tag_type_for_name_slice(const char *contents, unsigned size) {
-    if (size == 0 || size > TAG_NAME_MAX_LENGTH) return CUSTOM;
-    unsigned low = 0;
-    unsigned high = sizeof(TAG_TYPES_BY_TAG_NAME) / sizeof(TAG_TYPES_BY_TAG_NAME[0]);
-    while (low < high) {
-        unsigned middle = low + (high - low) / 2;
-        const TagMapEntry *entry = &TAG_TYPES_BY_TAG_NAME[middle];
-        int order = compare_tag_entry(contents, size, entry);
-        if (order < 0) {
-            high = middle;
-        } else if (order > 0) {
-            low = middle + 1;
-        } else {
-            return (TagType)entry->tag_type;
-        }
+    if (size > TAG_NAME_MAX_LENGTH || !TAG_NAMES[size].names) return CUSTOM;
+    unsigned type = TAG_NAMES[size].first;
+    for (const char *name = TAG_NAMES[size].names; *name; name += size, type++) {
+        if (*contents == *name && memcmp(contents, name, size) == 0) return (TagType)type;
     }
     return CUSTOM;
-}
-
-static int compare_tag_entry(const char *contents, unsigned size, const TagMapEntry *entry) {
-    unsigned min_length = size < entry->name_length ? size : entry->name_length;
-    for (unsigned i = 0; i < min_length; i++) {
-        int diff = (uint8_t)contents[i] - (uint8_t)entry->tag_name[i];
-        if (diff != 0) return diff;
-    }
-    return (int)size - (int)entry->name_length;
 }
 
 static inline void tag_free(Tag *tag) {
@@ -508,13 +283,11 @@ static inline void tag_free(Tag *tag) {
 }
 
 static inline bool tag_is_void(const Tag *self) {
-    return self->type < END_OF_VOID_TAGS;
+    return TAG_FLAGS[self->type] & TAG_VOID;
 }
 
 static inline bool tag_eq(const Tag *self, const Tag *other) {
-    TagType self_type = self->type == ANNOTATION_XML_HTML ? ANNOTATION_XML : (TagType)self->type;
-    TagType other_type = other->type == ANNOTATION_XML_HTML ? ANNOTATION_XML : (TagType)other->type;
-    if (self_type != other_type) return false;
+    if (self->type != other->type) return false;
     if (self->type == CUSTOM) {
         unsigned self_size = 0;
         unsigned other_size = 0;
@@ -539,7 +312,7 @@ static bool tag_can_contain(Tag *self, const Tag *other) {
 
     switch (self->type) {
         case HEAD:
-            return (TAG_FLAGS[child] & TAG_ALLOWED_IN_HEAD) || (child == CUSTOM && TAG_CUSTOM_EQ(other, "NOFRAMES"));
+            return TAG_FLAGS[child] & TAG_ALLOWED_IN_HEAD;
 
         case LI:
             return child != LI;
@@ -549,7 +322,7 @@ static bool tag_can_contain(Tag *self, const Tag *other) {
             return child != DT && child != DD;
 
         case P:
-            return !(TAG_FLAGS[child] & TAG_CLOSES_PARAGRAPH) && !(child == CUSTOM && TAG_CUSTOM_EQ(other, "SEARCH"));
+            return !(TAG_FLAGS[child] & TAG_CLOSES_PARAGRAPH);
 
         case COLGROUP:
             return child == COL;
@@ -583,20 +356,11 @@ static bool tag_can_contain(Tag *self, const Tag *other) {
     }
 }
 
-static inline const char *tag_raw_end_name(const Tag *tag, unsigned *length) {
-    if (tag->type == TEXTAREA) {
-        *length = 8;
-        return "TEXTAREA";
-    }
-    if (tag->type == TITLE) {
-        *length = 5;
-        return "TITLE";
-    }
-    if (tag->type == IFRAME) {
-        *length = 6;
-        return "IFRAME";
-    }
-    return tag_custom_name(tag, length);
+static inline const char *tag_type_name(TagType type, unsigned *length) {
+    unsigned size = TAG_NAME_MAX_LENGTH;
+    while (type < TAG_NAMES[size].first) size--;
+    *length = size;
+    return TAG_NAMES[size].names + (type - TAG_NAMES[size].first) * size;
 }
 
 static inline bool is_tag_name_char(int32_t character) {

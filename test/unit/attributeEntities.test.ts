@@ -129,15 +129,14 @@ test('keeps comment-shaped attribute content literal and comments outside tags a
     } finally {
       tree.delete();
     }
-    const invalid = parser.parse('<a <!--invalid--> href="ok">body</a><p>after</p>')!;
+    const inTag = parser.parse('<a <!--literal--> href="ok">body</a><p>after</p>')!;
     try {
-      expect(invalid.rootNode.hasError).toBe(true);
-      for (const tag of invalid.rootNode.descendantsOfType('start_tag')) {
-        expect(tag.descendantsOfType('comment')).toHaveLength(0);
-      }
-      expect(invalid.rootNode.lastNamedChild?.text).toBe('<p>after</p>');
+      expect(inTag.rootNode.hasError).toBe(false);
+      expect(inTag.rootNode.descendantsOfType('attribute').map((node) => node.text)).toEqual(['<!--literal--']);
+      expect(inTag.rootNode.descendantsOfType('comment')).toHaveLength(0);
+      expect(inTag.rootNode.lastNamedChild?.text).toBe('<p>after</p>');
     } finally {
-      invalid.delete();
+      inTag.delete();
     }
   } finally {
     parser.delete();
@@ -169,55 +168,6 @@ test('keeps a contiguous slash in unquoted values and distinguishes separated se
         expect(tree.rootNode.lastNamedChild?.text).toBe('<p>after</p>');
       } finally {
         tree.delete();
-      }
-    }
-  } finally {
-    parser.delete();
-  }
-});
-
-test('keeps following elements when an end-tag terminator is missing before a reference', () => {
-  const parser = new Parser().setLanguage(language);
-  try {
-    for (const gap of [' ', '\n', '\r\n']) {
-      for (const content of ['&nbsp;', '&amp;', '&copy']) {
-        const source = `<div>x</div${gap}${content}<p>after</p>`;
-        const tree = parser.parse(source)!;
-        try {
-          expect(tree.rootNode.hasError, source).toBe(true);
-          expect(tree.rootNode.lastNamedChild?.type, source).toBe('element');
-          expect(tree.rootNode.lastNamedChild?.text, source).toBe('<p>after</p>');
-          expect(tree.rootNode.descendantsOfType('end_tag').at(-1)?.text).toBe('</p>');
-        } finally {
-          tree.delete();
-        }
-      }
-    }
-  } finally {
-    parser.delete();
-  }
-});
-
-test('preserves raw-text elements after an unterminated unquoted start tag', () => {
-  const parser = new Parser().setLanguage(language);
-  try {
-    for (const tag of ['script', 'style']) {
-      for (const value of ['x', 'x&amp;y', 'x&unknown', 'x&', 'x/']) {
-        for (const gap of ['', ' ', '\n']) {
-          const body = value === 'x' ? 'a' : 'content "<b>" & value';
-          const source = `<img src=${value}${gap}<${tag}>${body}</${tag}><p>after</p>`;
-          const tree = parser.parse(source)!;
-          try {
-            expect(tree.rootNode.hasError, source).toBe(true);
-            const rawElement = tree.rootNode.descendantsOfType(`${tag}_element`);
-            expect(rawElement, source).toHaveLength(1);
-            expect(rawElement[0]!.descendantsOfType('raw_text').map((node) => node.text)).toEqual([body]);
-            expect(tree.rootNode.descendantsOfType('tag_name').map((node) => node.text)).not.toContain('b');
-            expect(tree.rootNode.lastNamedChild?.text, source).toBe('<p>after</p>');
-          } finally {
-            tree.delete();
-          }
-        }
       }
     }
   } finally {

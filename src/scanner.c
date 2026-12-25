@@ -2,7 +2,6 @@
 #include "tag.h"
 #include "tree_sitter/parser.h"
 #include "characterReference.h"
-#include "tagAttributes.h"
 
 enum TokenType {
     START_TAG_NAME,
@@ -16,25 +15,19 @@ enum TokenType {
     COMMENT,
     PROCESSING_INSTRUCTION,
     ELEMENT_TEXT,
-    UNFINISHED_PROCESSING_INSTRUCTION,
     ATTRIBUTE_ENTITY,
     UNQUOTED_ATTRIBUTE_ENTITY,
-    ATTRIBUTE_AMPERSAND,
-    UNQUOTED_ATTRIBUTE_FRAGMENT,
-    DISCARDED_START_TAG,
-    MISSING_START_TAG_END,
+    ATTRIBUTE_FRAGMENT,
     VOID_START_TAG_NAME,
     TEXT_ENTITY,
+    EMPTY_ATTRIBUTE_VALUE,
+    END_TAG_CLOSE,
 };
-
-typedef enum { NAMESPACE_HTML, NAMESPACE_SVG, NAMESPACE_MATH, NAMESPACE_MATH_ANNOTATION } Namespace;
 
 typedef struct {
     Tag tag;
     uint32_t parent;
     uint32_t names;
-    uint8_t namespace;
-    uint8_t child_namespace;
 } TagFrame;
 
 typedef struct {
@@ -54,14 +47,10 @@ typedef struct {
     uint32_t closing_target;
 } Scanner;
 
-static Namespace child_namespace(Namespace current, const Tag *tag);
-static Namespace tag_namespace(Namespace current, const Tag *tag);
-
 static bool scan_contiguous_attribute_content(TSLexer *lexer, const bool *valid_symbols);
 static bool scan_unquoted_attribute_fragment(TSLexer *lexer);
 static bool is_unquoted_attribute_content(int32_t character);
 static bool is_attribute_whitespace(int32_t character);
-static bool accepts_tag_suffix(TSLexer *lexer, bool closing, String *suffix);
 
 static inline void advance(TSLexer *lexer) { lexer->advance(lexer, false); }
 
@@ -86,11 +75,8 @@ static void push_tag(Scanner *scanner, Tag tag) {
             return;
         }
     }
-    Namespace parent = scanner->current == 0 ? NAMESPACE_HTML
-        : scanner->frames.contents[scanner->current - 1].child_namespace;
-    Namespace current = tag_namespace(parent, &tag);
     uint32_t names = scanner->current == 0 ? 0 : scanner->frames.contents[scanner->current - 1].names;
-    TagFrame frame = {tag, scanner->current, insert_name(scanner, names, &tag, hash), current, child_namespace(current, &tag)};
+    TagFrame frame = {tag, scanner->current, insert_name(scanner, names, &tag, hash)};
     array_push(&scanner->frames, frame);
     scanner->current = scanner->frames.size;
     recent[1] = recent[0];
@@ -177,8 +163,7 @@ static bool name_matches(const Scanner *scanner, uint32_t leaf, const Tag *tag) 
 }
 
 static uint64_t name_hash(const Tag *tag) {
-    unsigned type = tag->type == ANNOTATION_XML_HTML ? ANNOTATION_XML : tag->type;
-    uint64_t hash = (UINT64_C(14695981039346656037) ^ type) * UINT64_C(1099511628211);
+    uint64_t hash = (UINT64_C(14695981039346656037) ^ tag->type) * UINT64_C(1099511628211);
     if (tag->type == CUSTOM) {
         unsigned size = 0;
         const char *contents = tag_custom_name(tag, &size);
@@ -220,7 +205,6 @@ typedef enum { ELEMENT_TEXT_NONE, ELEMENT_TEXT_RAW, ELEMENT_TEXT_RCDATA, ELEMENT
 
 static ElementTextMode element_text_mode(Scanner *scanner);
 static ElementTextMode classify_element_text(const Tag *tag);
-static bool in_html_namespace(const Scanner *scanner);
 
 static bool scan_processing_instruction(TSLexer *lexer, const bool *valid_symbols) {
     if (!valid_symbols[PROCESSING_INSTRUCTION]) {
@@ -234,69 +218,21 @@ static bool scan_processing_instruction(TSLexer *lexer, const bool *valid_symbol
     while (!at_eof(lexer) && lexer->lookahead != '>') {
         advance(lexer);
     }
-    enum TokenType result = valid ? (at_eof(lexer) ? UNFINISHED_PROCESSING_INSTRUCTION : PROCESSING_INSTRUCTION) : COMMENT;
-    if (!valid_symbols[result]) {
-        return false;
-    }
-    if (!at_eof(lexer)) {
-        advance(lexer);
-    }
+    advance(lexer);
     lexer->mark_end(lexer);
-    lexer->result_symbol = result;
+    lexer->result_symbol = valid ? PROCESSING_INSTRUCTION : COMMENT;
     return true;
 }
 
 static ElementTextMode element_text_mode(Scanner *scanner) {
     const Tag *tag = top_tag(scanner);
-    ElementTextMode mode = tag ? classify_element_text(tag) : ELEMENT_TEXT_NONE;
-    return mode != ELEMENT_TEXT_NONE && in_html_namespace(scanner) ? mode : ELEMENT_TEXT_NONE;
+    return tag ? classify_element_text(tag) : ELEMENT_TEXT_NONE;
 }
 
 static ElementTextMode classify_element_text(const Tag *tag) {
-    if (tag->type == TEXTAREA || tag->type == TITLE) return ELEMENT_TEXT_RCDATA;
-    if (tag->type == IFRAME) return ELEMENT_TEXT_RAW;
-    if (tag->type != CUSTOM) return ELEMENT_TEXT_NONE;
-    if (TAG_CUSTOM_EQ(tag, "XMP") || TAG_CUSTOM_EQ(tag, "NOEMBED") || TAG_CUSTOM_EQ(tag, "NOFRAMES")) {
-        return ELEMENT_TEXT_RAW;
-    }
-    return TAG_CUSTOM_EQ(tag, "PLAINTEXT") ? ELEMENT_TEXT_PLAINTEXT : ELEMENT_TEXT_NONE;
-}
-
-static Namespace active_namespace(const Scanner *scanner, bool children);
-
-static bool in_html_namespace(const Scanner *scanner) {
-    return active_namespace(scanner, false) == NAMESPACE_HTML;
-}
-
-static Namespace active_namespace(const Scanner *scanner, bool children) {
-    if (scanner->current == 0) return NAMESPACE_HTML;
-    const TagFrame *frame = &scanner->frames.contents[scanner->current - 1];
-    return (Namespace)(children ? frame->child_namespace : frame->namespace);
-}
-
-static Namespace tag_namespace(Namespace current, const Tag *tag) {
-    if (current == NAMESPACE_MATH_ANNOTATION) {
-        current = tag->type == SVG ? NAMESPACE_SVG : NAMESPACE_MATH;
-    }
-    if (current == NAMESPACE_HTML) {
-        if (tag->type == SVG) return NAMESPACE_SVG;
-        if (tag->type == MATH) return NAMESPACE_MATH;
-    }
-    return current;
-}
-
-static Namespace child_namespace(Namespace current, const Tag *tag) {
-    if (current == NAMESPACE_MATH && tag->type == ANNOTATION_XML) return NAMESPACE_MATH_ANNOTATION;
-    if (current == NAMESPACE_MATH && tag->type == ANNOTATION_XML_HTML) return NAMESPACE_HTML;
-    if (current == NAMESPACE_SVG && tag->type == TITLE) return NAMESPACE_HTML;
-    if (current == NAMESPACE_HTML || tag->type != CUSTOM) return current;
-    if (current == NAMESPACE_SVG) {
-        return TAG_CUSTOM_EQ(tag, "FOREIGNOBJECT") || TAG_CUSTOM_EQ(tag, "DESC") ? NAMESPACE_HTML : current;
-    }
-    return TAG_CUSTOM_EQ(tag, "MI") || TAG_CUSTOM_EQ(tag, "MO") || TAG_CUSTOM_EQ(tag, "MN") ||
-                   TAG_CUSTOM_EQ(tag, "MS") || TAG_CUSTOM_EQ(tag, "MTEXT")
-               ? NAMESPACE_HTML
-               : current;
+    if (tag->type == PLAINTEXT) return ELEMENT_TEXT_PLAINTEXT;
+    if (TAG_FLAGS[tag->type] & TAG_RCDATA) return ELEMENT_TEXT_RCDATA;
+    return TAG_FLAGS[tag->type] & TAG_RAW ? ELEMENT_TEXT_RAW : ELEMENT_TEXT_NONE;
 }
 
 static bool scan_processing_instruction_target(TSLexer *lexer) {
@@ -324,18 +260,13 @@ static void advance_element_text_run(TSLexer *lexer, ElementTextMode mode);
 static bool scan_element_end(TSLexer *lexer, const Tag *tag);
 static bool scan_raw_name(TSLexer *lexer, const char *name, unsigned length);
 
-static bool scan_element_text(Scanner *scanner, TSLexer *lexer, ElementTextMode mode, bool can_end) {
+static bool scan_element_text(Scanner *scanner, TSLexer *lexer, ElementTextMode mode) {
     const Tag *tag = top_tag(scanner);
     bool consumed = false;
     while (!at_element_text_stop(lexer, mode)) {
         if (lexer->lookahead == '<' && mode != ELEMENT_TEXT_PLAINTEXT) {
             lexer->mark_end(lexer);
             if (scan_element_end(lexer, tag)) {
-                if (!consumed && can_end && !accepts_tag_suffix(lexer, true, NULL)) {
-                    pop_tag(scanner);
-                    lexer->result_symbol = IMPLICIT_END_TAG;
-                    return true;
-                }
                 lexer->result_symbol = ELEMENT_TEXT;
                 return consumed;
             }
@@ -376,7 +307,7 @@ static bool scan_element_end(TSLexer *lexer, const Tag *tag) {
     if (lexer->lookahead != '/') return false;
     advance(lexer);
     unsigned length = 0;
-    const char *name = tag_raw_end_name(tag, &length);
+    const char *name = tag_type_name(tag->type, &length);
     return scan_raw_name(lexer, name, length) && (is_raw_name_boundary(lexer) || at_eof(lexer));
 }
 
@@ -478,16 +409,11 @@ static bool is_raw_name_boundary(TSLexer *lexer) {
     return lexer->lookahead == '>' || lexer->lookahead == '/' || is_html_whitespace(lexer->lookahead);
 }
 
-static bool can_implicitly_close(const Scanner *scanner, const TSLexer *lexer);
-static bool scan_foreign_breakout(const Scanner *scanner, TSLexer *lexer, const Tag *tag, bool closing);
-static bool tag_starts_foreign_breakout(const Tag *tag, TSLexer *lexer);
+static bool can_implicitly_close(const Scanner *scanner, bool is_closing_tag);
 
-// code-gauge-allow functionCognitiveComplexity -- One lookahead decides optional ends, raw-text recovery and foreign-content boundaries; extracting branches only relocates these decisions.
-// code-gauge-allow functionNcss -- These decisions share the scanned next tag and its ownership.
-static bool scan_implicit_end_tag(Scanner *scanner, TSLexer *lexer) {
-    TSLexerPosition position;
-    lexer->get_position(lexer, &position);
-    if (lexer->lookahead == '/' && scanner->current && scanner->closing_target &&
+// code-gauge-allow functionCognitiveComplexity -- One lookahead decides optional ends and queued ancestor closes; extracting branches only relocates these decisions.
+static bool scan_implicit_end_tag(Scanner *scanner, TSLexer *lexer, TSLexerPosition position, bool is_closing_tag) {
+    if (is_closing_tag && scanner->current && scanner->closing_target &&
         scanner->closing_position == position.bytes && scanner->current == scanner->closing_next &&
         scanner->current != scanner->closing_target) {
         pop_tag(scanner);
@@ -495,34 +421,19 @@ static bool scan_implicit_end_tag(Scanner *scanner, TSLexer *lexer) {
         lexer->result_symbol = IMPLICIT_END_TAG;
         return true;
     }
-    if (!can_implicitly_close(scanner, lexer)) {
+    if (!can_implicitly_close(scanner, is_closing_tag)) {
         return false;
     }
     Tag *parent = top_tag(scanner);
 
-    bool is_closing_tag = false;
-    if (lexer->lookahead == '/') {
-        is_closing_tag = true;
-        advance(lexer);
-    }
-
     Tag next_tag;
-    if (!scan_tag(lexer, &next_tag) && !at_eof(lexer)) {
+    if (!scan_tag(lexer, &next_tag)) {
         return false;
-    }
-
-    if (scan_foreign_breakout(scanner, lexer, &next_tag, is_closing_tag)) {
-        pop_tag(scanner);
-        lexer->result_symbol = IMPLICIT_END_TAG;
-        tag_free(&next_tag);
-        return true;
     }
 
     bool implicit = false;
     if (is_closing_tag) {
-        if (tag_eq(parent, &next_tag)) {
-            implicit = (parent->type == SCRIPT || parent->type == STYLE) && !accepts_tag_suffix(lexer, true, NULL);
-        } else {
+        if (!tag_eq(parent, &next_tag)) {
             implicit = has_open_tag(scanner, &next_tag);
             if (implicit) {
                 uint32_t target = scanner->current;
@@ -535,8 +446,7 @@ static bool scan_implicit_end_tag(Scanner *scanner, TSLexer *lexer) {
             }
         }
     } else {
-        bool closes_at_eof = (parent->type == HTML || parent->type == HEAD || parent->type == BODY || parent->type == P) && at_eof(lexer);
-        implicit = !tag_can_contain(parent, &next_tag) || closes_at_eof;
+        implicit = !tag_can_contain(parent, &next_tag);
     }
     tag_free(&next_tag);
     if (implicit) {
@@ -546,79 +456,54 @@ static bool scan_implicit_end_tag(Scanner *scanner, TSLexer *lexer) {
     return implicit;
 }
 
-static bool can_implicitly_close(const Scanner *scanner, const TSLexer *lexer) {
+static bool can_implicitly_close(const Scanner *scanner, bool is_closing_tag) {
     const Tag *parent = scanner->current == 0 ? NULL : &scanner->frames.contents[scanner->current - 1].tag;
     if (!parent) return false;
-    if (at_eof(lexer)) return parent->type != STYLE;
-    return lexer->lookahead == '/' || active_namespace(scanner, true) != NAMESPACE_HTML ||
-           (TAG_FLAGS[parent->type] & TAG_ENDS_ON_OPEN);
+    return is_closing_tag || (TAG_FLAGS[parent->type] & TAG_ENDS_ON_OPEN);
 }
 
-static bool scan_foreign_breakout(const Scanner *scanner, TSLexer *lexer, const Tag *tag, bool closing) {
-    if (active_namespace(scanner, true) == NAMESPACE_HTML) return false;
-    return closing ? tag->type == BR || tag->type == P : tag_starts_foreign_breakout(tag, lexer);
+static bool in_svg(const Scanner *scanner) {
+    Tag svg = {.type = SVG};
+    return has_open_tag(scanner, &svg);
 }
 
-static bool tag_starts_foreign_breakout(const Tag *tag, TSLexer *lexer) {
-    if (TAG_FLAGS[tag->type] & TAG_BREAKS_OUT_OF_FOREIGN) return true;
-    if (tag->type != CUSTOM) return false;
-    if (TAG_CUSTOM_EQ(tag, "BIG") || TAG_CUSTOM_EQ(tag, "CENTER") || TAG_CUSTOM_EQ(tag, "LISTING") ||
-        TAG_CUSTOM_EQ(tag, "NOBR") || TAG_CUSTOM_EQ(tag, "STRIKE") || TAG_CUSTOM_EQ(tag, "TT")) {
-        return true;
+// HTML reads `<image>` as `<img>`, while SVG has an `image` element with an end tag.
+static bool is_void_element(const Scanner *scanner, const Tag *tag) {
+    return tag_is_void(tag) && !(tag->type == IMAGE && in_svg(scanner));
+}
+
+// code-gauge-allow functionCognitiveComplexity -- The attribute states share one lookahead scan; extracting transitions would only relocate the state machine.
+static bool at_self_closing_tag(TSLexer *lexer) {
+    int32_t previous = 0;
+    bool in_unquoted_value = false;
+    while (!at_eof(lexer) && lexer->lookahead != '>') {
+        int32_t current = lexer->lookahead;
+        advance(lexer);
+        if (previous == '=') {
+            if (is_attribute_whitespace(current)) continue;
+            in_unquoted_value = current != '"' && current != '\'';
+            while (!in_unquoted_value && !at_eof(lexer) && lexer->lookahead != current) advance(lexer);
+            if (!in_unquoted_value) advance(lexer);
+        } else if (is_attribute_whitespace(current)) {
+            in_unquoted_value = false;
+        }
+        previous = current;
     }
-    if (!TAG_CUSTOM_EQ(tag, "FONT")) return false;
-    String suffix = array_new();
-    bool breakout = accepts_tag_suffix(lexer, false, &suffix) && tag_attributes_html_font(&suffix);
-    array_delete(&suffix);
-    return breakout;
+    return previous == '/' && !in_unquoted_value;
 }
-
-static bool scan_start_tag_suffix(TSLexer *lexer, Tag *tag, bool *self_closing);
 
 static bool scan_start_tag_name(Scanner *scanner, TSLexer *lexer) {
     Tag tag;
-    if (!scan_tag(lexer, &tag)) {
-        return false;
-    }
-
+    if (!scan_tag(lexer, &tag)) return false;
     lexer->mark_end(lexer);
-    bool self_closing = false;
-    if (!scan_start_tag_suffix(lexer, &tag, &self_closing)) {
-        tag_free(&tag);
-        lexer->mark_end(lexer);
-        lexer->result_symbol = DISCARDED_START_TAG;
-        return true;
-    }
-
     push_tag(scanner, tag);
-    bool html = in_html_namespace(scanner);
-    bool raw = !self_closing || html;
-    if (tag_is_void(&tag) && html) {
+    lexer->result_symbol = START_TAG_NAME;
+    if (is_void_element(scanner, &tag)) {
         lexer->result_symbol = VOID_START_TAG_NAME;
-    } else if (raw && tag.type == SCRIPT) {
-        lexer->result_symbol = SCRIPT_START_TAG_NAME;
-    } else if (raw && tag.type == STYLE) {
-        lexer->result_symbol = STYLE_START_TAG_NAME;
-    } else {
-        lexer->result_symbol = START_TAG_NAME;
+    } else if ((tag.type == SCRIPT || tag.type == STYLE) && !(in_svg(scanner) && at_self_closing_tag(lexer))) {
+        lexer->result_symbol = tag.type == SCRIPT ? SCRIPT_START_TAG_NAME : STYLE_START_TAG_NAME;
     }
     return true;
-}
-
-static bool scan_start_tag_suffix(TSLexer *lexer, Tag *tag, bool *self_closing) {
-    String suffix = array_new();
-    bool annotation = tag->type == ANNOTATION_XML;
-    bool raw = tag->type == SCRIPT || tag->type == STYLE;
-    bool accepted = accepts_tag_suffix(lexer, false, annotation || raw ? &suffix : NULL);
-    if (tag_is_void(tag) && lexer->lookahead == '<') {
-        accepted = false;
-    }
-    *self_closing = raw && tag_attributes_self_closing(&suffix);
-    if (accepted && annotation && tag_attributes_html_encoding(&suffix)) {
-        tag->type = ANNOTATION_XML_HTML;
-    }
-    array_delete(&suffix);
-    return accepted;
 }
 
 static bool scan_end_tag_name(Scanner *scanner, TSLexer *lexer, bool valid_end_tag) {
@@ -628,21 +513,6 @@ static bool scan_end_tag_name(Scanner *scanner, TSLexer *lexer, bool valid_end_t
     }
 
     lexer->mark_end(lexer);
-    if (valid_end_tag) {
-        if (!accepts_tag_suffix(lexer, true, NULL)) {
-            tag_free(&tag);
-            return false;
-        }
-    } else {
-        while (is_unicode_whitespace(lexer->lookahead)) {
-            advance(lexer);
-        }
-        if (lexer->lookahead != '>') {
-            tag_free(&tag);
-            return false;
-        }
-    }
-
     if (valid_end_tag && scanner->current > 0 && tag_eq(top_tag(scanner), &tag)) {
         pop_tag(scanner);
         lexer->result_symbol = END_TAG_NAME;
@@ -660,9 +530,7 @@ static bool scan_self_closing_tag_delimiter(Scanner *scanner, TSLexer *lexer) {
         advance(lexer);
         Tag *tag = top_tag(scanner);
         if (tag) {
-            if ((tag->type != SCRIPT && tag->type != STYLE) || !in_html_namespace(scanner)) {
-                pop_tag(scanner);
-            }
+            if ((tag->type != SCRIPT && tag->type != STYLE) || in_svg(scanner)) pop_tag(scanner);
             lexer->result_symbol = SELF_CLOSING_TAG_DELIMITER;
         }
         return true;
@@ -672,6 +540,8 @@ static bool scan_self_closing_tag_delimiter(Scanner *scanner, TSLexer *lexer) {
 
 static bool scan_tag_syntax(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols);
 static bool scan_markup_open(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols);
+static bool scan_end_tag_close(TSLexer *lexer);
+static bool scan_declaration(TSLexer *lexer);
 
 static bool accepts_start_tag(const bool *valid_symbols) {
     return valid_symbols[START_TAG_NAME] || valid_symbols[VOID_START_TAG_NAME];
@@ -680,15 +550,14 @@ static bool accepts_start_tag(const bool *valid_symbols) {
 // code-gauge-allow functionCognitiveComplexity -- Dispatch order keeps implicit closes, raw and ordinary text, and tag tokens in their required order.
 static bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols) {
     if (valid_symbols[IMPLICIT_END_TAG] && !valid_symbols[SELF_CLOSING_TAG_DELIMITER] &&
-        top_tag(scanner) && tag_is_void(top_tag(scanner)) && in_html_namespace(scanner)) {
+        top_tag(scanner) && is_void_element(scanner, top_tag(scanner))) {
         lexer->mark_end(lexer);
         pop_tag(scanner);
         lexer->result_symbol = IMPLICIT_END_TAG;
         return true;
     }
 
-    if (valid_symbols[IMPLICIT_END_TAG] && at_eof(lexer) &&
-        top_tag(scanner) && top_tag(scanner)->type == SCRIPT) {
+    if (valid_symbols[IMPLICIT_END_TAG] && at_eof(lexer) && scanner->current) {
         pop_tag(scanner);
         lexer->result_symbol = IMPLICIT_END_TAG;
         return true;
@@ -706,7 +575,7 @@ static bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols) {
     }
 
     if (valid_symbols[ELEMENT_TEXT] && mode != ELEMENT_TEXT_NONE) {
-        return scan_element_text(scanner, lexer, mode, valid_symbols[IMPLICIT_END_TAG]);
+        return scan_element_text(scanner, lexer, mode);
     }
 
     if (scan_contiguous_attribute_content(lexer, valid_symbols)) {
@@ -726,7 +595,7 @@ static bool scan_tag_syntax(Scanner *scanner, TSLexer *lexer, const bool *valid_
     bool valid_tag_name = valid_start_tag || valid_symbols[END_TAG_NAME] ||
                           valid_symbols[ERRONEOUS_END_TAG_NAME];
     bool in_tag = valid_tag_name || valid_symbols[SELF_CLOSING_TAG_DELIMITER] ||
-                  valid_symbols[UNQUOTED_ATTRIBUTE_ENTITY];
+                  valid_symbols[UNQUOTED_ATTRIBUTE_ENTITY] || valid_symbols[END_TAG_CLOSE];
     if (is_unicode_whitespace(lexer->lookahead) && !in_tag) {
         return false;
     }
@@ -735,18 +604,20 @@ static bool scan_tag_syntax(Scanner *scanner, TSLexer *lexer, const bool *valid_
         skip(lexer);
     }
     if (valid_symbols[UNQUOTED_ATTRIBUTE_ENTITY] && !accepts_start_tag(valid_symbols) && lexer->lookahead == '&') {
-        return scan_attribute_entity(lexer, UNQUOTED_ATTRIBUTE_ENTITY, ATTRIBUTE_AMPERSAND);
+        return scan_attribute_entity(lexer, UNQUOTED_ATTRIBUTE_ENTITY, ATTRIBUTE_FRAGMENT);
+    }
+
+    if (valid_symbols[EMPTY_ATTRIBUTE_VALUE] && !valid_start_tag && lexer->lookahead == '>') {
+        lexer->result_symbol = EMPTY_ATTRIBUTE_VALUE;
+        return true;
+    }
+    if (valid_symbols[END_TAG_CLOSE] && !valid_tag_name) {
+        return scan_end_tag_close(lexer);
     }
 
     switch (lexer->lookahead) {
         case '<':
             return scan_markup_open(scanner, lexer, valid_symbols);
-
-        case '\0':
-            if (valid_symbols[IMPLICIT_END_TAG]) {
-                return scan_implicit_end_tag(scanner, lexer);
-            }
-            break;
 
         case '/':
             if (valid_symbols[SELF_CLOSING_TAG_DELIMITER] && !accepts_start_tag(valid_symbols) &&
@@ -768,12 +639,7 @@ static bool scan_markup_open(Scanner *scanner, TSLexer *lexer, const bool *valid
     lexer->mark_end(lexer);
     advance(lexer);
     if (valid_symbols[COMMENT] && lexer->lookahead == '!') {
-        advance(lexer);
-        bool dash = lexer->lookahead == '-';
-        bool matched = dash ? scan_raw_name(lexer, "--", 2) : scan_raw_name(lexer, "DOCTYPE", 7);
-        if (matched && !dash) return false;
-        scan_comment(lexer, matched);
-        return true;
+        return scan_declaration(lexer);
     }
     if (lexer->lookahead == '?') {
         return scan_processing_instruction(lexer, valid_symbols);
@@ -784,18 +650,46 @@ static bool scan_markup_open(Scanner *scanner, TSLexer *lexer, const bool *valid
         lexer->result_symbol = ELEMENT_TEXT;
         return true;
     }
-    return valid_symbols[IMPLICIT_END_TAG] && scan_implicit_end_tag(scanner, lexer);
+    TSLexerPosition position;
+    lexer->get_position(lexer, &position);
+    bool closing = lexer->lookahead == '/';
+    if (closing) {
+        advance(lexer);
+        if (valid_symbols[COMMENT] && !html_entity_alpha(lexer->lookahead)) {
+            scan_comment(lexer, false);
+            return true;
+        }
+    }
+    return valid_symbols[IMPLICIT_END_TAG] && scan_implicit_end_tag(scanner, lexer, position, closing);
+}
+
+static bool scan_declaration(TSLexer *lexer) {
+    advance(lexer);
+    bool dash = lexer->lookahead == '-';
+    bool matched = dash ? scan_raw_name(lexer, "--", 2) : scan_raw_name(lexer, "DOCTYPE", 7);
+    if (matched && !dash) return false;
+    scan_comment(lexer, matched);
+    return true;
+}
+
+// Accepting the end of the input keeps repeated unterminated end tags from scanning the rest of the input each time.
+static bool scan_end_tag_close(TSLexer *lexer) {
+    while (!at_eof(lexer) && lexer->lookahead != '>') advance(lexer);
+    advance(lexer);
+    lexer->result_symbol = END_TAG_CLOSE;
+    return true;
 }
 
 static bool scan_contiguous_attribute_content(TSLexer *lexer, const bool *valid_symbols) {
     if (accepts_start_tag(valid_symbols) || at_eof(lexer)) {
         return false;
     }
-    if (valid_symbols[UNQUOTED_ATTRIBUTE_FRAGMENT] && is_unquoted_attribute_content(lexer->lookahead)) {
+    if (valid_symbols[ATTRIBUTE_FRAGMENT] && valid_symbols[SELF_CLOSING_TAG_DELIMITER] &&
+        is_unquoted_attribute_content(lexer->lookahead)) {
         return scan_unquoted_attribute_fragment(lexer);
     }
     return valid_symbols[ATTRIBUTE_ENTITY] && lexer->lookahead == '&' &&
-           scan_attribute_entity(lexer, ATTRIBUTE_ENTITY, ATTRIBUTE_AMPERSAND);
+           scan_attribute_entity(lexer, ATTRIBUTE_ENTITY, ATTRIBUTE_FRAGMENT);
 }
 
 static bool scan_unquoted_attribute_fragment(TSLexer *lexer) {
@@ -803,70 +697,12 @@ static bool scan_unquoted_attribute_fragment(TSLexer *lexer) {
         advance(lexer);
     } while (!at_eof(lexer) && is_unquoted_attribute_content(lexer->lookahead));
     lexer->mark_end(lexer);
-    lexer->result_symbol = UNQUOTED_ATTRIBUTE_FRAGMENT;
+    lexer->result_symbol = ATTRIBUTE_FRAGMENT;
     return true;
 }
 
 static bool is_unquoted_attribute_content(int32_t character) {
-    return !is_attribute_whitespace(character) &&
-           character != '<' && character != '>' && character != '"' && character != '\'' &&
-           character != '=' && character != '&';
-}
-
-static void advance_tag_suffix(TSLexer *lexer, String *suffix);
-
-// This lookahead consumes input: callers must mark the token end first.
-// The implicit-end path inherits that boundary from scan_markup_open.
-// code-gauge-allow functionCognitiveComplexity -- Quote, separator and value states share one lookahead scan; extracting transitions would only relocate the state machine.
-// code-gauge-allow functionNcss -- The suffix states jointly determine whether later markup belongs to this tag.
-static bool accepts_tag_suffix(TSLexer *lexer, bool closing, String *suffix) {
-    bool has_attribute_separator = is_unicode_whitespace(lexer->lookahead);
-    while (is_unicode_whitespace(lexer->lookahead)) {
-        advance_tag_suffix(lexer, suffix);
-    }
-    if (closing && (lexer->lookahead == '&' || at_eof(lexer))) {
-        return true;
-    }
-    int32_t quote = 0;
-    int32_t previous = 0;
-    bool value_start = false;
-    bool attribute_component = false;
-    bool unseparated_attribute_syntax = false;
-    while (!at_eof(lexer)) {
-        if (quote) {
-            if (lexer->lookahead == quote) {
-                quote = 0;
-                attribute_component = true;
-            }
-        } else if (value_start && (lexer->lookahead == '\'' || lexer->lookahead == '"')) {
-            quote = lexer->lookahead;
-            value_start = false;
-        } else if (lexer->lookahead == '>') {
-            return !closing || previous != '/';
-        } else if (lexer->lookahead == '<') {
-            return !closing && (attribute_component || value_start || unseparated_attribute_syntax);
-        } else if (lexer->lookahead == '=') {
-            value_start = true;
-            attribute_component = false;
-            unseparated_attribute_syntax = !has_attribute_separator;
-        } else if (is_unicode_whitespace(lexer->lookahead)) {
-            has_attribute_separator = true;
-            attribute_component = false;
-        } else {
-            attribute_component = has_attribute_separator || attribute_component || value_start ||
-                                  (lexer->lookahead != '/' && lexer->lookahead != '&');
-            value_start = false;
-        }
-        previous = lexer->lookahead;
-        advance_tag_suffix(lexer, suffix);
-    }
-    // An unfinished start at EOF cannot discard a later ancestor end.
-    return !closing;
-}
-
-static void advance_tag_suffix(TSLexer *lexer, String *suffix) {
-    if (suffix) append_utf8(suffix, lexer->lookahead);
-    advance(lexer);
+    return !is_attribute_whitespace(character) && character != '>' && character != '&';
 }
 
 static bool is_attribute_whitespace(int32_t character) {

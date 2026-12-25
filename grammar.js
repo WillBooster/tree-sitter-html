@@ -27,15 +27,13 @@ module.exports = grammar({
     $.comment,
     $.processing_instruction,
     $._element_text,
-    $._unfinished_processing_instruction,
     $._attribute_entity,
     $._unquoted_attribute_entity,
-    $._attribute_ampersand,
-    $._unquoted_attribute_fragment,
-    $._discarded_start_tag,
-    $._missing_start_tag_end,
+    $._attribute_fragment,
     $._void_start_tag_name,
     $.entity,
+    $._empty_attribute_value,
+    $._end_tag_close,
   ],
 
   rules: {
@@ -55,8 +53,6 @@ module.exports = grammar({
     _node: $ => choice(
       $.doctype,
       $.processing_instruction,
-      seq($._unfinished_processing_instruction, '>'),
-      seq('<', $._discarded_start_tag, alias($._missing_start_tag_end, '>')),
       alias($._element_text, $.text),
       $.comment,
       $.entity,
@@ -81,7 +77,7 @@ module.exports = grammar({
     void_element: $ => seq(
       '<',
       alias($._void_start_tag_name, $.tag_name),
-      repeat($.attribute),
+      repeat(choice($.attribute, '/')),
       choice(seq('>', $._implicit_end_tag), '/>'),
     ),
 
@@ -100,80 +96,80 @@ module.exports = grammar({
     start_tag: $ => seq(
       '<',
       alias($._start_tag_name, $.tag_name),
-      repeat($.attribute),
+      repeat(choice($.attribute, '/')),
       '>',
     ),
 
     script_start_tag: $ => seq(
       '<',
       alias($._script_start_tag_name, $.tag_name),
-      repeat($.attribute),
+      repeat(choice($.attribute, '/')),
       choice('>', '/>'),
     ),
 
     style_start_tag: $ => seq(
       '<',
       alias($._style_start_tag_name, $.tag_name),
-      repeat($.attribute),
+      repeat(choice($.attribute, '/')),
       choice('>', '/>'),
     ),
 
     self_closing_tag: $ => seq(
       '<',
       alias($._start_tag_name, $.tag_name),
-      repeat($.attribute),
+      repeat(choice($.attribute, '/')),
       '/>',
     ),
 
     end_tag: $ => seq(
       '</',
       alias($._end_tag_name, $.tag_name),
-      '>',
+      alias($._end_tag_close, '>'),
     ),
 
     erroneous_end_tag: $ => seq(
       '</',
       $.erroneous_end_tag_name,
-      '>',
+      alias($._end_tag_close, '>'),
     ),
 
     attribute: $ => seq(
       $.attribute_name,
       optional(seq(
-        '=',
+        token(prec(1, '=')),
         choice(
           $.unquoted_attribute_value,
           $.singlequoted_attribute_value,
           $.doublequoted_attribute_value,
+          $._empty_attribute_value,
         ),
       )),
     ),
 
-    attribute_name: _ => /[^<>"'/=\s]+/,
+    attribute_name: _ => /[^>/\s][^>/=\s]*/,
 
     unquoted_attribute_value: $ => seq(
       choice(
         alias($._unquoted_attribute_entity, $.entity),
-        /[^<>"'=\s&]+/,
-        $._attribute_ampersand,
+        /[^>"'\s&][^>\s&]*/,
+        $._attribute_fragment,
       ),
       repeat(choice(
         alias($._attribute_entity, $.entity),
-        $._unquoted_attribute_fragment,
-        $._attribute_ampersand,
+        $._attribute_fragment,
       )),
     ),
 
     singlequoted_attribute_value: $ => seq('\'', optional(alias(repeat1(choice(
       alias($._attribute_entity, $.entity),
       token.immediate(/[^'&]+/),
-      $._attribute_ampersand,
+      $._attribute_fragment,
     )), $.attribute_value)), '\''),
 
     doublequoted_attribute_value: $ => seq('"', optional(alias(repeat1(choice(
       alias($._attribute_entity, $.entity),
       token.immediate(/[^"&]+/),
-      $._attribute_ampersand,
+      $._attribute_fragment,
     )), $.attribute_value)), '"'),
 
     text: _ => token(prec(1, /[^<&]+/)),

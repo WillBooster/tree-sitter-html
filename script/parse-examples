@@ -71,6 +71,16 @@ clone algernon https://github.com/xyproto/algernon d4498ab9be6c79654fe3e55f2d20a
   /samples/htmx/index.html # BSD-3-Clause
 clone codetainer https://github.com/codetainerapp/codetainer 30b2c5bc1ac527f906d446b7d5b12403b4a13354 \
   /web/view.html # MIT
+clone conferences-listing https://github.com/VCE-Team/conferences-listing eb4dfdb157b7ed36975ce2382ccc98e60d681d1d \
+  /index.html # MIT
+clone flutter https://github.com/flutter/flutter f6ff1529fd6d8af5f706051d9251ac9231c83407 \
+  /dev/a11y_assessments/web/index.html # BSD-3-Clause
+clone litebooky https://github.com/NorinMp143/LiteBooky 0850fe2ed815e7275b1bf26838e78d5d96dea2d0 \
+  /room.html # MIT
+clone ort https://github.com/oss-review-toolkit/ort e8ff5f36d7daef693b9c07040b40ac01f2741559 \
+  '/plugins/reporters/asciidoc/src/funTest/resources/*.html' # Apache-2.0
+clone pycontextfree https://github.com/undertherain/pycontextfree e5d74b186698af3da3c3a69ba30dc45fda8f3e19 \
+  /site/pages/index.html # MPL-2.0
 
 files=$(mktemp)
 output=$(mktemp)
