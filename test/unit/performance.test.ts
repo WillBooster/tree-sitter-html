@@ -37,6 +37,12 @@ test('recovers from an error on each line in linear time', { timeout: 60_000 }, 
   expectLinearParseTime('<p a=\n'.repeat(2000), '<p a=\n'.repeat(20_000), true);
 });
 
+test('scans comments without an end in linear time', { timeout: 60_000 }, () => {
+  for (const markup of ['<!--', '<a><!--', '</p<!--']) {
+    expectLinearParseTime(markup.repeat(2000), markup.repeat(20_000), markup !== '<!--');
+  }
+});
+
 test('looks up unmatched end tags below repeated and alternating opens in linear time', { timeout: 60_000 }, () => {
   for (const open of ['<xyz>', '<section><x-a>']) {
     const source = (count: number): string => `${open.repeat(count)}x${'</abc>'.repeat(count)}`;

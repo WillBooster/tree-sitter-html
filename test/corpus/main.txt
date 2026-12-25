@@ -998,22 +998,6 @@ Stray closing tags allow whitespace before the terminator
   (text))
 
 ==================================
-Unfinished comments follow void elements
-==================================
-<div><br><!--unclosed
-
----
-
-(document
-  (ERROR
-    (start_tag
-      (tag_name))
-    (void_element
-      (tag_name))
-    (UNEXPECTED '-'))
-  (text))
-
-==================================
 Complete comments after void elements preserve following slash text
 ==================================
 <div><br><!--closed-->/text</div>

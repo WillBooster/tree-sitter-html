@@ -1,0 +1,54 @@
+==================
+Less-than signs that open no markup
+==================
+@if (week.length < 7) {<b>x <= 10 && y</b>}
+---
+
+(document
+  (text)
+  (text)
+  (element
+    (start_tag
+      (tag_name))
+    (text)
+    (text)
+    (text)
+    (text)
+    (text)
+    (end_tag
+      (tag_name)))
+  (text))
+
+==================
+Declarations other than a DOCTYPE
+==================
+<!-->a<!---><![if gt IE 9]><p>b</p><![endif]>
+---
+
+(document
+  (comment)
+  (text)
+  (comment)
+  (comment)
+  (element
+    (start_tag
+      (tag_name))
+    (text)
+    (end_tag
+      (tag_name)))
+  (comment))
+
+==================
+Comment without an end
+==================
+<p>a</p><!-- b --
+---
+
+(document
+  (element
+    (start_tag
+      (tag_name))
+    (text)
+    (end_tag
+      (tag_name)))
+  (comment))

@@ -193,35 +193,22 @@ static unsigned hash_bit(uint64_t hash, uint8_t bit) {
     return (hash >> bit) & 1;
 }
 
-static bool scan_comment(TSLexer *lexer) {
-    if (lexer->lookahead != '-') {
-        return false;
-    }
-    advance(lexer);
-    if (lexer->lookahead != '-') {
-        return false;
-    }
-    advance(lexer);
-
-    unsigned dashes = 0;
-    while (lexer->lookahead) {
-        switch (lexer->lookahead) {
-            case '-':
-                ++dashes;
-                break;
-            case '>':
-                if (dashes >= 2) {
-                    lexer->result_symbol = COMMENT;
-                    advance(lexer);
-                    lexer->mark_end(lexer);
-                    return true;
-                }
-            default:
-                dashes = 0;
-        }
+static void scan_comment(TSLexer *lexer) {
+    bool delimited = false;
+    if (lexer->lookahead == '-') {
         advance(lexer);
+        if (lexer->lookahead == '-') {
+            advance(lexer);
+            delimited = true;
+        }
     }
-    return false;
+    // The opening dashes count, so `<!-->` is a complete comment.
+    for (unsigned dashes = 2; !at_eof(lexer) && (lexer->lookahead != '>' || (delimited && dashes < 2)); advance(lexer)) {
+        dashes = lexer->lookahead == '-' ? dashes + 1 : 0;
+    }
+    advance(lexer);
+    lexer->mark_end(lexer);
+    lexer->result_symbol = COMMENT;
 }
 
 static bool is_raw_name_boundary(TSLexer *lexer);
@@ -779,10 +766,18 @@ static bool scan_markup_open(Scanner *scanner, TSLexer *lexer, const bool *valid
     advance(lexer);
     if (valid_symbols[COMMENT] && lexer->lookahead == '!') {
         advance(lexer);
-        return scan_comment(lexer);
+        if (lexer->lookahead == 'D' || lexer->lookahead == 'd') return false;
+        scan_comment(lexer);
+        return true;
     }
     if (lexer->lookahead == '?') {
         return scan_processing_instruction(lexer, valid_symbols);
+    }
+    if (valid_symbols[ELEMENT_TEXT] && lexer->lookahead != '/' && !html_entity_alpha(lexer->lookahead)) {
+        while (!at_eof(lexer) && lexer->lookahead != '<' && lexer->lookahead != '&') advance(lexer);
+        lexer->mark_end(lexer);
+        lexer->result_symbol = ELEMENT_TEXT;
+        return true;
     }
     return valid_symbols[IMPLICIT_END_TAG] && scan_implicit_end_tag(scanner, lexer);
 }
