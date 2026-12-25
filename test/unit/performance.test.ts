@@ -37,9 +37,14 @@ test('recovers from an error on each line in linear time', { timeout: 60_000 }, 
   expectLinearParseTime('<p a=\n'.repeat(2000), '<p a=\n'.repeat(20_000), true);
 });
 
-test('reads repeated attributes that look like tags in linear time', { timeout: 60_000 }, () => {
-  for (const tag of ['title', 'style', 'textarea']) {
-    const source = (count: number): string => `<div>${`<a =<${tag}>`.repeat(count)}`;
+test('reads repeated unfinished tags in linear time', { timeout: 60_000 }, () => {
+  for (const [prefix, tag] of [
+    ['<div>', '<a =<title>'],
+    ['<div>', '<a =<style>'],
+    ['<svg>', '<style '],
+    ['<svg>', '<style a="'],
+  ] as const) {
+    const source = (count: number): string => prefix + tag.repeat(count);
     expectLinearParseTime(source(2000), source(20_000), true);
   }
 });

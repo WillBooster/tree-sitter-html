@@ -483,7 +483,8 @@ static bool in_svg(const Scanner *scanner) {
 static bool at_self_closing_tag(TSLexer *lexer) {
     int32_t previous = 0;
     bool in_unquoted_value = false;
-    while (!at_eof(lexer) && lexer->lookahead != '>') {
+    // An unquoted `<` starts the next markup: scanning past it from each unfinished tag would take quadratic time.
+    while (!at_eof(lexer) && lexer->lookahead != '>' && lexer->lookahead != '<') {
         int32_t current = lexer->lookahead;
         advance(lexer);
         if (previous == '=') {
