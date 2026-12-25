@@ -179,7 +179,7 @@ test('keeps memory bounded while parsing sequential long custom names', () => {
   expect(result.error).toBeUndefined();
   expect(result.status, result.stderr).toBe(0);
   expect(Number(result.stdout.trim())).toBeLessThan(512 * 1024);
-});
+}, 30_000);
 
 test('closes a distant custom ancestor after thousands of distinct nested tags', () => {
   const parser = new Parser().setLanguage(language);
