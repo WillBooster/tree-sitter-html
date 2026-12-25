@@ -67,6 +67,10 @@ clone angular-components https://github.com/angular/components 142972f355c7f68db
   '/src/material/**/*.html' # MIT
 clone camunda https://github.com/camunda/camunda-bpm-platform ee4826e5e76c2348a1510ef46a2f4ccd3b080e48 \
   '/webapps/frontend/ui/cockpit/client/scripts/components/**/*.html' # Apache-2.0
+clone algernon https://github.com/xyproto/algernon d4498ab9be6c79654fe3e55f2d20a255ba493057 \
+  /samples/htmx/index.html # BSD-3-Clause
+clone codetainer https://github.com/codetainerapp/codetainer 30b2c5bc1ac527f906d446b7d5b12403b4a13354 \
+  /web/view.html # MIT
 
 files=$(mktemp)
 output=$(mktemp)

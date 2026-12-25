@@ -22,10 +22,11 @@ Less-than signs that open no markup
 ==================
 Declarations other than a DOCTYPE
 ==================
-<!-->a<!---><![if gt IE 9]><p>b</p><![endif]>
+<!document html><!-->a<!---><![if gt IE 9]><p>b</p><![endif]>
 ---
 
 (document
+  (comment)
   (comment)
   (text)
   (comment)
@@ -52,3 +53,17 @@ Comment without an end
     (end_tag
       (tag_name)))
   (comment))
+
+==================
+Comments that end at a dash run and an exclamation mark
+==================
+<!--a--!>b<!--c---!><!--!>d--><!----!>e
+---
+
+(document
+  (comment)
+  (text)
+  (comment)
+  (comment)
+  (comment)
+  (text))
