@@ -23,8 +23,8 @@ characters and bare `&` in text nodes, which upstream 0.23.2 rejects. A bare `&`
 surrounding text, while character references remain `entity` nodes. A `<` that no ASCII letter, `/`, `!`, or `?` follows starts a `text` node of its own. `<!` starts a `comment` that ends at the next `>`, as in `<![if gt IE 9]>`, except before `--` and a DOCTYPE. `<!-->` and `<!--->` are complete comments, and a comment without an end reaches the end of the input. Text nodes include leading, trailing, and whitespace-only content, including whitespace between markup and character references. A DOCTYPE declaration exposes its uninterpreted body as a `doctype_value` child, including legacy PUBLIC or SYSTEM identifiers. Processing instructions use source-preserving
 `processing_instruction` nodes. Delimited `xml` and `xml-stylesheet` targets in any ASCII
 case, including XML declarations, and malformed targets produce `comment` nodes. Valid targets start with an ASCII
-letter or `_` and continue with ASCII letters, digits, `-` or `_`. A valid-target instruction without a closing `>`
-reports an error. In HTML-namespace `title` and `textarea`, tags, comments,
+letter or `_` and continue with ASCII letters, digits, `-` or `_`. An instruction without a closing `>` reaches the end
+of the input. In `title` and `textarea`, tags, comments,
 and instructions stay `text`, while character references remain `entity` nodes. Content inside `iframe`, `xmp`,
 `noembed`, and `noframes` also stays `text` up to the element's own closing tag. `plaintext` retains all remaining
 input as `text`, including closing tags. The grammar's scanner requires an HTML tag-name boundary after
@@ -33,21 +33,14 @@ fold only ASCII letters, and embedded NUL characters remain part of raw-text con
 letter and retain subsequent characters, including Unicode, until HTML whitespace, `/`, `>`, NUL or end of input.
 Name recognition is independent of platform locale and custom-element registration. NUL retains the existing
 name boundary instead of the HTML tokenizer's replacement-character behavior.
-In the HTML namespace, a trailing
-slash on a `script` or `style` opening tag remains part of its `start_tag`; it does not close the element, so subsequent
-content remains raw text until the matching end tag. Self-closing foreign-namespace `script` and `style` use ordinary element nodes. Complete foreign
-elements retain raw-text nodes, including CDATA delimiters. MathML `annotation-xml` with an `encoding` value of `text/html` or `application/xhtml+xml`
-uses HTML parsing for its children. Encoding comparisons ignore ASCII case and decode character references. Script content follows
-HTML escaped and double-escaped states, so closing-tag text inside a double escape remains raw text. A script that reaches
-EOF while scanning raw content closes implicitly without an error: its `script_element` has no `end_tag` child, and its
-remaining content stays in its `raw_text` node. Incomplete closing tags such as `</script` still report
-recovery errors. Unterminated style elements still report an error. HTML-namespace void elements such as `<input>` and
+A trailing slash on a `script` or `style` opening tag closes the element only inside an `svg` element, where it yields an
+ordinary `element` node. Elsewhere the slash remains part of the `start_tag`, so subsequent content remains raw text until
+the matching end tag. Raw-text nodes inside `svg` include CDATA delimiters. The scanner does not otherwise distinguish
+SVG and MathML content from HTML: element names mean the same everywhere. Script content follows
+HTML escaped and double-escaped states, so closing-tag text inside a double escape remains raw text. Every element
+still open at the end of the input ends there without an error and has no `end_tag` child. Void elements such as `<input>` and
 `<br/>` use `void_element` nodes with direct `tag_name` and `attribute` children. Following text, entities, comments,
 and processing instructions are siblings, and explicit void-element end tags are `erroneous_end_tag` siblings.
-In SVG/MathML content outside HTML integration points, HTML breakout start tags such as `<p>` and `<span>` implicitly
-close the foreign ancestors. The same applies to `<font>` with a `color`, `face`, or `size` attribute and to `</br>` or
-`</p>`. Later end tags for those foreign ancestors become `erroneous_end_tag` nodes.
-Malformed input after a void element can replace its enclosing element with an `ERROR` node during recovery.
 
 Attribute values use distinct `unquoted_attribute_value`, `singlequoted_attribute_value`, and
 `doublequoted_attribute_value` nodes directly inside `attribute`. Quoted nodes include both delimiters and retain an

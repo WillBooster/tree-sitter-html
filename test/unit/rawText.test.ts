@@ -121,102 +121,21 @@ for (const tag of ['script', 'style']) {
   });
 }
 
-test('self-closes foreign raw-element names and retains HTML raw text at integration points', () => {
+test('self-closes script and style elements inside svg elements only', () => {
   const parser = new Parser().setLanguage(language);
   try {
-    for (const [prefix, suffix] of [
-      ['<svg>', '</svg>'],
-      ['<math>', '</math>'],
-      ['<svg><foreignObject><svg>', '</svg></foreignObject></svg>'],
-    ]) {
-      const tree = parser.parse(`${prefix}<script/><style/><path/>${suffix}<p>after</p>`)!;
-      try {
-        expect(tree.rootNode.hasError).toBe(false);
-        expect(tree.rootNode.descendantsOfType('self_closing_tag').map((node) => node.text)).toEqual([
-          '<script/>',
-          '<style/>',
-          '<path/>',
-        ]);
-        expect(tree.rootNode.lastNamedChild?.text).toBe('<p>after</p>');
-        expect(tree.rootNode.descendantsOfType('raw_text')).toHaveLength(0);
-      } finally {
-        tree.delete();
-      }
-    }
-    for (const [prefix, suffix] of [
-      ['<svg><foreignObject>', '</foreignObject></svg>'],
-      ['<math><mtext>', '</mtext></math>'],
-      ['<math><annotation-xml><svg><foreignObject>', '</foreignObject></svg></annotation-xml></math>'],
-      [
-        '<math><annotation-xml encoding="application/xml"><svg><foreignObject>',
-        '</foreignObject></svg></annotation-xml></math>',
-      ],
-    ]) {
-      const tree = parser.parse(`${prefix}<script/>let a = 1;</script>${suffix}<p>after</p>`)!;
-      try {
-        expect(tree.rootNode.hasError).toBe(false);
-        expect(tree.rootNode.lastNamedChild?.text).toBe('<p>after</p>');
-        expect(tree.rootNode.descendantsOfType('raw_text').map((node) => node.text)).toEqual(['let a = 1;']);
-      } finally {
-        tree.delete();
-      }
-    }
-  } finally {
-    parser.delete();
-  }
-});
-
-test('retains raw content at encoding-dependent MathML integration points', () => {
-  const parser = new Parser().setLanguage(language);
-  try {
-    for (const attributes of [
-      'encoding="text/html"',
-      "ENCODING = 'APPLICATION/XHTML+XML'",
-      'id=x encoding=text/html',
-      'encoding="text&sol;html"',
-      'encoding="application&#x2F;xhtml&plus;xml"',
-      'encoding="t&#00000000000000000000000000101;xt/html"',
-      'encoding="text/html" encoding="application/xml"',
-    ]) {
-      const source = `<math><annotation-xml ${attributes}><script/>if(a<b)c()</script><style/>a>b{color:red}</style></annotation-xml></math><p>after</p>`;
-      const tree = parser.parse(source)!;
-      try {
-        expect(tree.rootNode.hasError, source).toBe(false);
-        expect(tree.rootNode.lastNamedChild?.text).toBe('<p>after</p>');
-        expect(tree.rootNode.descendantsOfType('raw_text').map((node) => node.text)).toEqual([
-          'if(a<b)c()',
-          'a>b{color:red}',
-        ]);
-      } finally {
-        tree.delete();
-      }
-    }
-    for (const attributes of [
-      '',
-      'encoding="application/xml"',
-      'encoding="text/html "',
-      'encoding=text/html/',
-      'encoding="application/xml" encoding="text/html"',
-      'encoding encoding="text/html"',
-    ]) {
-      const source = `<math><annotation-xml ${attributes}><script/><style/></annotation-xml></math><p>after</p>`;
-      const tree = parser.parse(source)!;
-      try {
-        expect(tree.rootNode.hasError, source).toBe(false);
-        expect(tree.rootNode.lastNamedChild?.text).toBe('<p>after</p>');
-        expect(tree.rootNode.descendantsOfType('self_closing_tag')).toHaveLength(2);
-        expect(tree.rootNode.descendantsOfType('raw_text')).toHaveLength(0);
-      } finally {
-        tree.delete();
-      }
-    }
     const tree = parser.parse(
-      '<math><annotation-xml encoding="application/xml"><script/>body</script></annotation-xml></math><p>after</p>'
+      '<svg><g><script href=a /><style/><style a = "b/>" c/></g></svg><script/>let a = 1;</script><p>after</p>'
     )!;
     try {
       expect(tree.rootNode.hasError).toBe(false);
+      expect(tree.rootNode.descendantsOfType('self_closing_tag').map((node) => node.text)).toEqual([
+        '<script href=a />',
+        '<style/>',
+        '<style a = "b/>" c/>',
+      ]);
+      expect(tree.rootNode.descendantsOfType('raw_text').map((node) => node.text)).toEqual(['let a = 1;']);
       expect(tree.rootNode.lastNamedChild?.text).toBe('<p>after</p>');
-      expect(tree.rootNode.descendantsOfType('raw_text')).toHaveLength(0);
     } finally {
       tree.delete();
     }

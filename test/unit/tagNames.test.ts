@@ -10,19 +10,17 @@ await Parser.init();
 const language = await Language.load(path.join(root, 'tree-sitter-html.wasm'));
 const names = ['x-é', 'x-α', 'x-名', 'x-a\u0301', 'emotion-😍', 'x-a_b', 'x-a.b', 'x-·', 'x-\u200D', 'x-\u00A0'];
 
-test('retains ancestor ownership and the following element around a rejected long name', () => {
+test('retains ancestor ownership and the following element around a long name with less-than signs', () => {
   const parser = new Parser().setLanguage(language);
   const name = `x-${'<a'.repeat(150)}`;
   try {
-    for (const tail of [' ', `>body</${name}>`]) {
-      const tree = parser.parse(`<div>x<${name}${tail}</div><p>after</p>`)!;
-      try {
-        expect(tree.rootNode.hasError).toBe(tail === ' ');
-        expect(tree.rootNode.lastNamedChild?.text).toBe('<p>after</p>');
-        expect(tree.rootNode.firstNamedChild?.namedChildren.at(-1)?.text).toBe('</div>');
-      } finally {
-        tree.delete();
-      }
+    const tree = parser.parse(`<div>x<${name}>body</${name}></div><p>after</p>`)!;
+    try {
+      expect(tree.rootNode.hasError).toBe(false);
+      expect(tree.rootNode.lastNamedChild?.text).toBe('<p>after</p>');
+      expect(tree.rootNode.firstNamedChild?.namedChildren.at(-1)?.text).toBe('</div>');
+    } finally {
+      tree.delete();
     }
   } finally {
     parser.delete();
@@ -103,12 +101,16 @@ test('folds ASCII name letters without folding Unicode identities or accepting n
   try {
     for (const [source, error] of [
       ['<X-é>body</x-é><p>after</p>', false],
-      ['<x-É>body</x-é><p>after</p>', true],
+      ['<x-É>body</x-é><p>after</p>', false],
       ...['é', 'ıframe', '1x', '-x', ':x', '_x'].map((name) => [`<${name}>body</${name}><p>after</p>`, true] as const),
     ] as const) {
       const tree = parser.parse(source)!;
       try {
         expect(tree.rootNode.hasError, source).toBe(error);
+        expect(
+          tree.rootNode.descendantsOfType('erroneous_end_tag').map((node) => node.text),
+          source
+        ).toEqual(source.startsWith('<x-É>') ? ['</x-é>'] : []);
         expect(tree.rootNode.descendantsOfType('element').some((node) => node.text === '<p>after</p>')).toBe(true);
       } finally {
         tree.delete();

@@ -116,24 +116,6 @@ test('keeps instruction-looking text in RCDATA and respects closing tags and ent
   }
 });
 
-test('retains an unfinished instruction as an error without losing preceding markup', () => {
-  const parser = new Parser().setLanguage(language);
-  try {
-    for (const suffix of ['<?', '<?target', '<?target?', '<?target data', '<?xml', '<?XML', '<?xml-stylesheet']) {
-      const tree = parser.parse(`<p>before</p>${suffix}`)!;
-      try {
-        expect(tree.rootNode.hasError, suffix).toBe(true);
-        expect(tree.rootNode.firstNamedChild?.text).toBe('<p>before</p>');
-        expect(tree.rootNode.descendantsOfType('processing_instruction')).toHaveLength(0);
-      } finally {
-        tree.delete();
-      }
-    }
-  } finally {
-    parser.delete();
-  }
-});
-
 test('preserves instruction-looking plaintext', () => {
   const parser = new Parser().setLanguage(language);
   const tree = parser.parse('<plaintext><?target &amp; data?>')!;
@@ -204,59 +186,7 @@ test('keeps non-closing markup as text across RCDATA references and raw-text con
   }
 });
 
-test('preserves markup inside foreign title elements and HTML text inside integration points', () => {
-  const parser = new Parser().setLanguage(language);
-  try {
-    for (const [prefix, suffix] of [
-      ['<svg>', '</svg>'],
-      ['<math>', '</math>'],
-      ['<svg><foreignObject><svg>', '</svg></foreignObject></svg>'],
-      ['<svg><foreıgnObject>', '</foreıgnObject></svg>'],
-      ['<svg><foreŉgnObject>', '</foreŉgnObject></svg>'],
-      ['<math><mı>', '</mı></math>'],
-      ['<math><mſ>', '</mſ></math>'],
-    ]) {
-      const source = `${prefix}<title><!--label--><?target?>icon</title>${suffix}<p>after</p>`;
-      const tree = parser.parse(source)!;
-      try {
-        expect(tree.rootNode.hasError, source).toBe(false);
-        expect(tree.rootNode.descendantsOfType('comment').map((node) => node.text)).toEqual(['<!--label-->']);
-        expect(tree.rootNode.descendantsOfType('processing_instruction').map((node) => node.text)).toEqual([
-          '<?target?>',
-        ]);
-        expect(tree.rootNode.lastNamedChild?.text).toBe('<p>after</p>');
-      } finally {
-        tree.delete();
-      }
-    }
-    for (const [prefix, suffix] of [
-      ['', ''],
-      ['<svg><foreignObject>', '</foreignObject></svg>'],
-      ['<svg><desc>', '</desc></svg>'],
-      ['<svg><title>', '</title></svg>'],
-      ['<math><mtext>', '</mtext></math>'],
-    ]) {
-      const source = `${prefix}<title><!--label--><?target?>icon</title>${suffix}<p>after</p>`;
-      const tree = parser.parse(source)!;
-      try {
-        expect(tree.rootNode.hasError, source).toBe(false);
-        expect(tree.rootNode.descendantsOfType('comment'), source).toHaveLength(0);
-        expect(tree.rootNode.descendantsOfType('processing_instruction'), source).toHaveLength(0);
-        expect(
-          tree.rootNode.descendantsOfType('text').map((node) => node.text),
-          source
-        ).toContain('<!--label--><?target?>icon');
-        expect(tree.rootNode.lastNamedChild?.text).toBe('<p>after</p>');
-      } finally {
-        tree.delete();
-      }
-    }
-  } finally {
-    parser.delete();
-  }
-});
-
-test('bounds recovery work for repeated unfinished instructions and parses them once completed', () => {
+test('reads an instruction without an end to the end of the input in bounded work', () => {
   const parser = new Parser().setLanguage(language);
   const instruction = '<?target '.repeat(5000);
   const source = '<p>before</p>' + instruction;
@@ -264,57 +194,10 @@ test('bounds recovery work for repeated unfinished instructions and parses them 
   const tree = parser.parse(source, { progressCallback: () => ++progressChecks > 10 });
   try {
     expect(tree).not.toBeNull();
-    expect(tree!.rootNode.hasError).toBe(true);
-    expect(tree!.rootNode.firstNamedChild?.text).toBe('<p>before</p>');
-    expect(tree!.rootNode.endIndex).toBe(source.length);
-    const completed = parser.parse(source + '>')!;
-    try {
-      expect(completed.rootNode.hasError).toBe(false);
-      expect(completed.rootNode.descendantsOfType('processing_instruction').map((node) => node.text)).toEqual([
-        instruction + '>',
-      ]);
-    } finally {
-      completed.delete();
-    }
+    expect(tree!.rootNode.hasError).toBe(false);
+    expect(tree!.rootNode.namedChildren.map((node) => node.text)).toEqual(['<p>before</p>', instruction]);
   } finally {
     tree?.delete();
-    parser.delete();
-  }
-});
-
-test('retains foreign text context after deep ancestors exceed scanner storage', () => {
-  const parser = new Parser().setLanguage(language);
-  try {
-    for (const [prefix, suffix] of [
-      ['<svg>', '</svg>'],
-      ['<math>', '</math>'],
-      ['<svg><foreignObject><svg>', '</svg></foreignObject></svg>'],
-    ]) {
-      const source = `${prefix}${'<g><g-x>'.repeat(200)}<title><!--label--><?target?>icon</title>${'</g-x></g>'.repeat(200)}${suffix}<title><!--html--><?html?>tail</title><textarea><!--textarea-->tail</textarea><p>after</p>`;
-      const tree = parser.parse(source)!;
-      try {
-        expect(tree.rootNode.descendantsOfType('comment').map((node) => node.text)).toEqual(['<!--label-->']);
-        expect(tree.rootNode.descendantsOfType('processing_instruction').map((node) => node.text)).toEqual([
-          '<?target?>',
-        ]);
-        expect(tree.rootNode.lastNamedChild?.text).toBe('<p>after</p>');
-        expect(tree.rootNode.descendantsOfType('text').map((node) => node.text)).toEqual([
-          'icon',
-          '<!--html--><?html?>tail',
-          '<!--textarea-->tail',
-          'after',
-        ]);
-        const renamed = parser.parse(source.replace('label', 'other'))!;
-        try {
-          expect(renamed.rootNode.descendantsOfType('comment').map((node) => node.text)).toEqual(['<!--other-->']);
-        } finally {
-          renamed.delete();
-        }
-      } finally {
-        tree.delete();
-      }
-    }
-  } finally {
     parser.delete();
   }
 });
