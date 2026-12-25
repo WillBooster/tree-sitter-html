@@ -230,13 +230,9 @@ static ElementTextMode element_text_mode(Scanner *scanner) {
 }
 
 static ElementTextMode classify_element_text(const Tag *tag) {
-    if (tag->type == TEXTAREA || tag->type == TITLE) return ELEMENT_TEXT_RCDATA;
-    if (tag->type == IFRAME) return ELEMENT_TEXT_RAW;
-    if (tag->type != CUSTOM) return ELEMENT_TEXT_NONE;
-    if (TAG_CUSTOM_EQ(tag, "XMP") || TAG_CUSTOM_EQ(tag, "NOEMBED") || TAG_CUSTOM_EQ(tag, "NOFRAMES")) {
-        return ELEMENT_TEXT_RAW;
-    }
-    return TAG_CUSTOM_EQ(tag, "PLAINTEXT") ? ELEMENT_TEXT_PLAINTEXT : ELEMENT_TEXT_NONE;
+    if (tag->type == PLAINTEXT) return ELEMENT_TEXT_PLAINTEXT;
+    if (TAG_FLAGS[tag->type] & TAG_RCDATA) return ELEMENT_TEXT_RCDATA;
+    return TAG_FLAGS[tag->type] & TAG_RAW ? ELEMENT_TEXT_RAW : ELEMENT_TEXT_NONE;
 }
 
 static bool scan_processing_instruction_target(TSLexer *lexer) {
@@ -311,7 +307,7 @@ static bool scan_element_end(TSLexer *lexer, const Tag *tag) {
     if (lexer->lookahead != '/') return false;
     advance(lexer);
     unsigned length = 0;
-    const char *name = tag_raw_end_name(tag, &length);
+    const char *name = tag_type_name(tag->type, &length);
     return scan_raw_name(lexer, name, length) && (is_raw_name_boundary(lexer) || at_eof(lexer));
 }
 
