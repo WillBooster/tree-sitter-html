@@ -70,9 +70,9 @@ test('distinguishes text ampersands from terminated and legacy character referen
 
 test('recovers the exact named prefix in legacy text references', () => {
   const parser = new Parser().setLanguage(language);
-  const tree = parser.parse('<p>&notit &copycat</p>')!;
+  const tree = parser.parse('<p>&notit &copycat &ampnbsp;</p>')!;
   try {
-    expect(tree.rootNode.descendantsOfType('entity').map((node) => node.text)).toEqual(['&not', '&copy']);
+    expect(tree.rootNode.descendantsOfType('entity').map((node) => node.text)).toEqual(['&not', '&copy', '&amp']);
   } finally {
     tree.delete();
     parser.delete();
