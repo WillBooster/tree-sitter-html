@@ -12,7 +12,7 @@ test('exposes references inside complete quoted and unquoted attribute values', 
   const parser = new Parser().setLanguage(language);
   try {
     for (const delimiter of ['"', "'", '']) {
-      const value = '😀before&amp;&#128512;&#X000041;&CounterClockwiseContourIntegral;&amp;after';
+      const value = '😀before&amp;&#128512;&#X000041;&CounterClockwiseContourIntegral;&notit;&amp;after';
       const source = `<a title= ${delimiter}${value}${delimiter}>body&amp;tail</a><p>after</p>`;
       const tree = parser.parse(source)!;
       try {
@@ -21,7 +21,7 @@ test('exposes references inside complete quoted and unquoted attribute values', 
         expect(attribute).toHaveLength(1);
         expect(attribute[0]!.text).toBe(value);
         const references = attribute[0]!.descendantsOfType('entity');
-        const spellings = ['&amp;', '&#128512;', '&#X000041;', '&CounterClockwiseContourIntegral;', '&amp;'];
+        const spellings = ['&amp;', '&#128512;', '&#X000041;', '&CounterClockwiseContourIntegral;', '&notit;', '&amp;'];
         expect(references.map((node) => node.text)).toEqual(spellings);
         let offset = source.indexOf(value) + '😀before'.length;
         const ranges = spellings.map((spelling) => {
