@@ -1,5 +1,4 @@
 # Kept here because the root .gitattributes is generated.
-entities.h linguist-generated
 grammar.json linguist-generated
 node-types.json linguist-generated
 parser.c linguist-generated
