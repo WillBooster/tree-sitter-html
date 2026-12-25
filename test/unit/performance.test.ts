@@ -41,6 +41,7 @@ test('reads repeated unfinished tags in linear time', { timeout: 60_000 }, () =>
   for (const [prefix, tag] of [
     ['<div>', '<a =<title>'],
     ['<div>', '<a =<style>'],
+    ['<div>', '<a></<b</div>'],
     ['<svg>', '<style '],
     ['<svg>', '<style a="'],
   ] as const) {

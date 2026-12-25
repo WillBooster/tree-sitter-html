@@ -409,14 +409,11 @@ static bool is_raw_name_boundary(TSLexer *lexer) {
     return lexer->lookahead == '>' || lexer->lookahead == '/' || is_html_whitespace(lexer->lookahead);
 }
 
-static bool can_implicitly_close(const Scanner *scanner, const TSLexer *lexer);
+static bool can_implicitly_close(const Scanner *scanner, bool is_closing_tag);
 
 // code-gauge-allow functionCognitiveComplexity -- One lookahead decides optional ends and queued ancestor closes; extracting branches only relocates these decisions.
-// code-gauge-allow functionNcss -- These decisions share the scanned next tag and its ownership.
-static bool scan_implicit_end_tag(Scanner *scanner, TSLexer *lexer) {
-    TSLexerPosition position;
-    lexer->get_position(lexer, &position);
-    if (lexer->lookahead == '/' && scanner->current && scanner->closing_target &&
+static bool scan_implicit_end_tag(Scanner *scanner, TSLexer *lexer, TSLexerPosition position, bool is_closing_tag) {
+    if (is_closing_tag && scanner->current && scanner->closing_target &&
         scanner->closing_position == position.bytes && scanner->current == scanner->closing_next &&
         scanner->current != scanner->closing_target) {
         pop_tag(scanner);
@@ -424,16 +421,10 @@ static bool scan_implicit_end_tag(Scanner *scanner, TSLexer *lexer) {
         lexer->result_symbol = IMPLICIT_END_TAG;
         return true;
     }
-    if (!can_implicitly_close(scanner, lexer)) {
+    if (!can_implicitly_close(scanner, is_closing_tag)) {
         return false;
     }
     Tag *parent = top_tag(scanner);
-
-    bool is_closing_tag = false;
-    if (lexer->lookahead == '/') {
-        is_closing_tag = true;
-        advance(lexer);
-    }
 
     Tag next_tag;
     if (!scan_tag(lexer, &next_tag)) {
@@ -465,10 +456,10 @@ static bool scan_implicit_end_tag(Scanner *scanner, TSLexer *lexer) {
     return implicit;
 }
 
-static bool can_implicitly_close(const Scanner *scanner, const TSLexer *lexer) {
+static bool can_implicitly_close(const Scanner *scanner, bool is_closing_tag) {
     const Tag *parent = scanner->current == 0 ? NULL : &scanner->frames.contents[scanner->current - 1].tag;
     if (!parent) return false;
-    return lexer->lookahead == '/' || (TAG_FLAGS[parent->type] & TAG_ENDS_ON_OPEN);
+    return is_closing_tag || (TAG_FLAGS[parent->type] & TAG_ENDS_ON_OPEN);
 }
 
 static bool in_svg(const Scanner *scanner) {
@@ -550,6 +541,7 @@ static bool scan_self_closing_tag_delimiter(Scanner *scanner, TSLexer *lexer) {
 static bool scan_tag_syntax(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols);
 static bool scan_markup_open(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols);
 static bool scan_end_tag_close(TSLexer *lexer);
+static bool scan_declaration(TSLexer *lexer);
 
 static bool accepts_start_tag(const bool *valid_symbols) {
     return valid_symbols[START_TAG_NAME] || valid_symbols[VOID_START_TAG_NAME];
@@ -647,12 +639,7 @@ static bool scan_markup_open(Scanner *scanner, TSLexer *lexer, const bool *valid
     lexer->mark_end(lexer);
     advance(lexer);
     if (valid_symbols[COMMENT] && lexer->lookahead == '!') {
-        advance(lexer);
-        bool dash = lexer->lookahead == '-';
-        bool matched = dash ? scan_raw_name(lexer, "--", 2) : scan_raw_name(lexer, "DOCTYPE", 7);
-        if (matched && !dash) return false;
-        scan_comment(lexer, matched);
-        return true;
+        return scan_declaration(lexer);
     }
     if (lexer->lookahead == '?') {
         return scan_processing_instruction(lexer, valid_symbols);
@@ -663,7 +650,26 @@ static bool scan_markup_open(Scanner *scanner, TSLexer *lexer, const bool *valid
         lexer->result_symbol = ELEMENT_TEXT;
         return true;
     }
-    return valid_symbols[IMPLICIT_END_TAG] && scan_implicit_end_tag(scanner, lexer);
+    TSLexerPosition position;
+    lexer->get_position(lexer, &position);
+    bool closing = lexer->lookahead == '/';
+    if (closing) {
+        advance(lexer);
+        if (valid_symbols[COMMENT] && !html_entity_alpha(lexer->lookahead)) {
+            scan_comment(lexer, false);
+            return true;
+        }
+    }
+    return valid_symbols[IMPLICIT_END_TAG] && scan_implicit_end_tag(scanner, lexer, position, closing);
+}
+
+static bool scan_declaration(TSLexer *lexer) {
+    advance(lexer);
+    bool dash = lexer->lookahead == '-';
+    bool matched = dash ? scan_raw_name(lexer, "--", 2) : scan_raw_name(lexer, "DOCTYPE", 7);
+    if (matched && !dash) return false;
+    scan_comment(lexer, matched);
+    return true;
 }
 
 // Accepting the end of the input keeps repeated unterminated end tags from scanning the rest of the input each time.

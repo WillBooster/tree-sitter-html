@@ -99,14 +99,15 @@ for (const name of [
 test('folds ASCII name letters without folding Unicode identities or accepting non-ASCII starts', () => {
   const parser = new Parser().setLanguage(language);
   try {
-    for (const [source, error] of [
-      ['<X-é>body</x-é><p>after</p>', false],
-      ['<x-É>body</x-é><p>after</p>', false],
-      ...['é', 'ıframe', '1x', '-x', ':x', '_x'].map((name) => [`<${name}>body</${name}><p>after</p>`, true] as const),
+    for (const [source, comments] of [
+      ['<X-é>body</x-é><p>after</p>', 0],
+      ['<x-É>body</x-é><p>after</p>', 0],
+      ...['é', 'ıframe', '1x', '-x', ':x', '_x'].map((name) => [`<${name}>body</${name}><p>after</p>`, 1] as const),
     ] as const) {
       const tree = parser.parse(source)!;
       try {
-        expect(tree.rootNode.hasError, source).toBe(error);
+        expect(tree.rootNode.hasError, source).toBe(false);
+        expect(tree.rootNode.descendantsOfType('comment'), source).toHaveLength(comments);
         expect(
           tree.rootNode.descendantsOfType('erroneous_end_tag').map((node) => node.text),
           source

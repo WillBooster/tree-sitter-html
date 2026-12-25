@@ -221,3 +221,20 @@ An image element is void outside svg only
         (tag_name)))
     (end_tag
       (tag_name))))
+
+==================
+End tag openers without a name
+==================
+<p>a</{{ tag }}>b</></p>
+---
+
+(document
+  (element
+    (start_tag
+      (tag_name))
+    (text)
+    (comment)
+    (text)
+    (comment)
+    (end_tag
+      (tag_name))))
