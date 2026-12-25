@@ -23,7 +23,7 @@ test('retains sibling ownership after closing tags with ignored attributes', () 
       const source = `<section><div>x${close}<p>after</p></section>`;
       const tree = parser.parse(source)!;
       try {
-        expect(tree.rootNode.hasError, source).toBe(true);
+        expect(tree.rootNode.hasError, source).toBe(false);
         const section = tree.rootNode.descendantsOfType('element').find((node) => node.text === source)!;
         const siblings = section.namedChildren.filter((node) => node.type === 'element');
         expect(siblings, source).toHaveLength(2);
@@ -72,7 +72,7 @@ test('keeps less-than signs inside an opening tag name instead of inventing para
   }
 });
 
-test('retains elements and real closes when malformed attribute content contains a less-than sign', () => {
+test('retains elements and real closes when attribute content contains a less-than sign', () => {
   const parser = new Parser().setLanguage(language);
   try {
     for (const [tag, attributes] of [
@@ -92,7 +92,7 @@ test('retains elements and real closes when malformed attribute content contains
       const source = `<section>${content}<p>after</p></section>`;
       const tree = parser.parse(source)!;
       try {
-        expect(tree.rootNode.hasError, source).toBe(true);
+        expect(tree.rootNode.hasError, source).toBe(false);
         const section = tree.rootNode.firstNamedChild!;
         const children = section.namedChildren.filter((node) => node.type === 'element');
         expect(

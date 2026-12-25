@@ -17,10 +17,11 @@ enum TokenType {
     ELEMENT_TEXT,
     ATTRIBUTE_ENTITY,
     UNQUOTED_ATTRIBUTE_ENTITY,
-    ATTRIBUTE_AMPERSAND,
-    UNQUOTED_ATTRIBUTE_FRAGMENT,
+    ATTRIBUTE_FRAGMENT,
     VOID_START_TAG_NAME,
     TEXT_ENTITY,
+    EMPTY_ATTRIBUTE_VALUE,
+    END_TAG_CLOSE,
 };
 
 typedef struct {
@@ -483,8 +484,7 @@ static bool in_svg(const Scanner *scanner) {
 static bool at_self_closing_tag(TSLexer *lexer) {
     int32_t previous = 0;
     bool in_unquoted_value = false;
-    // An unquoted `<` starts the next markup: scanning past it from each unfinished tag would take quadratic time.
-    while (!at_eof(lexer) && lexer->lookahead != '>' && lexer->lookahead != '<') {
+    while (!at_eof(lexer) && lexer->lookahead != '>') {
         int32_t current = lexer->lookahead;
         advance(lexer);
         if (previous == '=') {
@@ -548,6 +548,7 @@ static bool scan_self_closing_tag_delimiter(Scanner *scanner, TSLexer *lexer) {
 
 static bool scan_tag_syntax(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols);
 static bool scan_markup_open(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols);
+static bool scan_end_tag_close(TSLexer *lexer);
 
 static bool accepts_start_tag(const bool *valid_symbols) {
     return valid_symbols[START_TAG_NAME] || valid_symbols[VOID_START_TAG_NAME];
@@ -601,7 +602,7 @@ static bool scan_tag_syntax(Scanner *scanner, TSLexer *lexer, const bool *valid_
     bool valid_tag_name = valid_start_tag || valid_symbols[END_TAG_NAME] ||
                           valid_symbols[ERRONEOUS_END_TAG_NAME];
     bool in_tag = valid_tag_name || valid_symbols[SELF_CLOSING_TAG_DELIMITER] ||
-                  valid_symbols[UNQUOTED_ATTRIBUTE_ENTITY];
+                  valid_symbols[UNQUOTED_ATTRIBUTE_ENTITY] || valid_symbols[END_TAG_CLOSE];
     if (is_unicode_whitespace(lexer->lookahead) && !in_tag) {
         return false;
     }
@@ -610,7 +611,15 @@ static bool scan_tag_syntax(Scanner *scanner, TSLexer *lexer, const bool *valid_
         skip(lexer);
     }
     if (valid_symbols[UNQUOTED_ATTRIBUTE_ENTITY] && !accepts_start_tag(valid_symbols) && lexer->lookahead == '&') {
-        return scan_attribute_entity(lexer, UNQUOTED_ATTRIBUTE_ENTITY, ATTRIBUTE_AMPERSAND);
+        return scan_attribute_entity(lexer, UNQUOTED_ATTRIBUTE_ENTITY, ATTRIBUTE_FRAGMENT);
+    }
+
+    if (valid_symbols[EMPTY_ATTRIBUTE_VALUE] && !valid_start_tag && lexer->lookahead == '>') {
+        lexer->result_symbol = EMPTY_ATTRIBUTE_VALUE;
+        return true;
+    }
+    if (valid_symbols[END_TAG_CLOSE] && !valid_tag_name) {
+        return scan_end_tag_close(lexer);
     }
 
     switch (lexer->lookahead) {
@@ -656,15 +665,24 @@ static bool scan_markup_open(Scanner *scanner, TSLexer *lexer, const bool *valid
     return valid_symbols[IMPLICIT_END_TAG] && scan_implicit_end_tag(scanner, lexer);
 }
 
+// Accepting the end of the input keeps repeated unterminated end tags from scanning the rest of the input each time.
+static bool scan_end_tag_close(TSLexer *lexer) {
+    while (!at_eof(lexer) && lexer->lookahead != '>') advance(lexer);
+    advance(lexer);
+    lexer->result_symbol = END_TAG_CLOSE;
+    return true;
+}
+
 static bool scan_contiguous_attribute_content(TSLexer *lexer, const bool *valid_symbols) {
     if (accepts_start_tag(valid_symbols) || at_eof(lexer)) {
         return false;
     }
-    if (valid_symbols[UNQUOTED_ATTRIBUTE_FRAGMENT] && is_unquoted_attribute_content(lexer->lookahead)) {
+    if (valid_symbols[ATTRIBUTE_FRAGMENT] && valid_symbols[SELF_CLOSING_TAG_DELIMITER] &&
+        is_unquoted_attribute_content(lexer->lookahead)) {
         return scan_unquoted_attribute_fragment(lexer);
     }
     return valid_symbols[ATTRIBUTE_ENTITY] && lexer->lookahead == '&' &&
-           scan_attribute_entity(lexer, ATTRIBUTE_ENTITY, ATTRIBUTE_AMPERSAND);
+           scan_attribute_entity(lexer, ATTRIBUTE_ENTITY, ATTRIBUTE_FRAGMENT);
 }
 
 static bool scan_unquoted_attribute_fragment(TSLexer *lexer) {
@@ -672,14 +690,12 @@ static bool scan_unquoted_attribute_fragment(TSLexer *lexer) {
         advance(lexer);
     } while (!at_eof(lexer) && is_unquoted_attribute_content(lexer->lookahead));
     lexer->mark_end(lexer);
-    lexer->result_symbol = UNQUOTED_ATTRIBUTE_FRAGMENT;
+    lexer->result_symbol = ATTRIBUTE_FRAGMENT;
     return true;
 }
 
 static bool is_unquoted_attribute_content(int32_t character) {
-    return !is_attribute_whitespace(character) &&
-           character != '<' && character != '>' && character != '"' && character != '\'' &&
-           character != '=' && character != '&';
+    return !is_attribute_whitespace(character) && character != '>' && character != '&';
 }
 
 static bool is_attribute_whitespace(int32_t character) {

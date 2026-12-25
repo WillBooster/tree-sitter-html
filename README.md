@@ -52,8 +52,10 @@ In text and attribute values, `&` followed by ASCII letters and digits that star
 `entity` node, whether or not the HTML Standard defines the name. Without a semicolon, only the standard's legacy names
 are. In text, a legacy name also ends the reference inside a longer undefined name, so `&ampnbsp;` starts with the entity
 `&amp`. In attribute values, legacy names remain literal before an ASCII letter, digit, or `=`. Incomplete numeric prefixes remain
-literal. Comments are document or element content and are not accepted between attributes.
-Comment-shaped text inside a quoted value remains part of that value. Whitespace after `=` separates the operator from
+literal. The inside of a start tag follows the HTML tokenizer: an attribute name reaches the next whitespace, `/`, `>`, or
+`=`, an unquoted value reaches the next whitespace or `>`, a `/` that does not close the tag is skipped, and an `=` directly
+before `>` has no value. Comment-shaped text in a tag is therefore attribute content. An end tag reaches the next `>` or the
+end of the input, and its last anonymous child covers everything after the name. Whitespace after `=` separates the operator from
 the value, so `noval= bool` remains one attribute with the unquoted value `bool`.
 
 ## Support Scope

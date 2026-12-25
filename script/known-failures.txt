@@ -1,1 +1,0 @@
-examples/codetainer/web/view.html

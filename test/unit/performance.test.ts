@@ -45,13 +45,17 @@ test('reads repeated unfinished tags in linear time', { timeout: 60_000 }, () =>
     ['<svg>', '<style a="'],
   ] as const) {
     const source = (count: number): string => prefix + tag.repeat(count);
-    expectLinearParseTime(source(2000), source(20_000), true);
+    expectLinearParseTime(source(2000), source(20_000), !tag.endsWith('>'));
   }
+});
+
+test('reads end tags without a terminator in linear time', { timeout: 60_000 }, () => {
+  expectLinearParseTime('</p'.repeat(2000), '</p'.repeat(20_000), false);
 });
 
 test('scans comments without an end in linear time', { timeout: 60_000 }, () => {
   for (const markup of ['<!--', '<a><!--', '</p<!--']) {
-    expectLinearParseTime(markup.repeat(2000), markup.repeat(20_000), markup.startsWith('</'));
+    expectLinearParseTime(markup.repeat(2000), markup.repeat(20_000), false);
   }
 });
 
