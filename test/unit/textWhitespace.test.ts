@@ -41,31 +41,20 @@ test.each(sources)('retains complete text ranges around markup in %j', (source) 
   }
 });
 
-test.each(['&amp;', '&#123;', '&#x3b1;'])(
-  'recovers the exact character reference %s after a stray less-than sign',
-  (entity) => {
-    const source = `x < \n${entity} y`;
-    const tree = parser.parse(source)!;
-    try {
-      expect(tree.rootNode.hasError).toBe(true);
-      expect(tree.rootNode.descendantsOfType('ERROR').map((node) => node.text)).toEqual(['<']);
-      expect(
-        tree.rootNode.descendantsOfType('entity').map((node) => [node.text, node.startIndex, node.endIndex])
-      ).toEqual([[entity, source.indexOf(entity), source.indexOf(entity) + entity.length]]);
-      expectContentRanges(tree.rootNode);
-      const repaired = parser.parse(source.slice(0, 2) + source.slice(3))!;
-      try {
-        expect(repaired.rootNode.hasError).toBe(false);
-        expect(repaired.rootNode.descendantsOfType('entity').map((node) => node.text)).toEqual([entity]);
-        expectContentRanges(repaired.rootNode);
-      } finally {
-        repaired.delete();
-      }
-    } finally {
-      tree.delete();
-    }
+test.each(['&amp;', '&#123;', '&#x3b1;'])('separates the reference %s from a less-than sign in text', (entity) => {
+  const tree = parser.parse(`x < \n${entity} y`)!;
+  try {
+    expect(tree.rootNode.hasError).toBe(false);
+    expect(tree.rootNode.namedChildren.map((node) => [node.type, node.text])).toEqual([
+      ['text', 'x '],
+      ['text', '< \n'],
+      ['entity', entity],
+      ['text', ' y'],
+    ]);
+  } finally {
+    tree.delete();
   }
-);
+});
 
 function expectContentRanges(node: Node): void {
   if (['document', 'element', 'script_element', 'style_element'].includes(node.type)) {

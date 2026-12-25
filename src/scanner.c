@@ -193,35 +193,25 @@ static unsigned hash_bit(uint64_t hash, uint8_t bit) {
     return (hash >> bit) & 1;
 }
 
-static bool scan_comment(TSLexer *lexer) {
-    if (lexer->lookahead != '-') {
-        return false;
-    }
-    advance(lexer);
-    if (lexer->lookahead != '-') {
-        return false;
-    }
-    advance(lexer);
-
-    unsigned dashes = 0;
-    while (lexer->lookahead) {
-        switch (lexer->lookahead) {
-            case '-':
-                ++dashes;
-                break;
-            case '>':
-                if (dashes >= 2) {
-                    lexer->result_symbol = COMMENT;
-                    advance(lexer);
-                    lexer->mark_end(lexer);
-                    return true;
-                }
-            default:
-                dashes = 0;
+static void scan_comment(TSLexer *lexer, bool delimited) {
+    // The opening dashes count toward `-->`, so `<!-->` is a complete comment, but not toward `--!>`.
+    unsigned dashes = 2;
+    unsigned bang_dashes = 4;
+    bool bang = false;
+    while (!at_eof(lexer) && (lexer->lookahead != '>' || (delimited && dashes < 2 && !bang))) {
+        if (lexer->lookahead == '-') {
+            dashes++;
+            bang = false;
+        } else {
+            bang = lexer->lookahead == '!' && dashes >= bang_dashes;
+            dashes = 0;
+            bang_dashes = 2;
         }
         advance(lexer);
     }
-    return false;
+    advance(lexer);
+    lexer->mark_end(lexer);
+    lexer->result_symbol = COMMENT;
 }
 
 static bool is_raw_name_boundary(TSLexer *lexer);
@@ -779,10 +769,20 @@ static bool scan_markup_open(Scanner *scanner, TSLexer *lexer, const bool *valid
     advance(lexer);
     if (valid_symbols[COMMENT] && lexer->lookahead == '!') {
         advance(lexer);
-        return scan_comment(lexer);
+        bool dash = lexer->lookahead == '-';
+        bool matched = dash ? scan_raw_name(lexer, "--", 2) : scan_raw_name(lexer, "DOCTYPE", 7);
+        if (matched && !dash) return false;
+        scan_comment(lexer, matched);
+        return true;
     }
     if (lexer->lookahead == '?') {
         return scan_processing_instruction(lexer, valid_symbols);
+    }
+    if (valid_symbols[ELEMENT_TEXT] && lexer->lookahead != '/' && !html_entity_alpha(lexer->lookahead)) {
+        while (!at_eof(lexer) && lexer->lookahead != '<' && lexer->lookahead != '&') advance(lexer);
+        lexer->mark_end(lexer);
+        lexer->result_symbol = ELEMENT_TEXT;
+        return true;
     }
     return valid_symbols[IMPLICIT_END_TAG] && scan_implicit_end_tag(scanner, lexer);
 }
