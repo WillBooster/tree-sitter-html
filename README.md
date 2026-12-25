@@ -40,7 +40,7 @@ SVG and MathML content from HTML: element names mean the same everywhere. Script
 HTML escaped and double-escaped states, so closing-tag text inside a double escape remains raw text. Every element
 still open at the end of the input ends there without an error and has no `end_tag` child. Void elements such as `<input>` and
 `<br/>` use `void_element` nodes with direct `tag_name` and `attribute` children. Following text, entities, comments,
-and processing instructions are siblings, and explicit void-element end tags are `erroneous_end_tag` siblings.
+and processing instructions are siblings, and explicit void-element end tags are `erroneous_end_tag` siblings. `<image>` is a void element outside `svg`.
 
 Attribute values use distinct `unquoted_attribute_value`, `singlequoted_attribute_value`, and
 `doublequoted_attribute_value` nodes directly inside `attribute`. Quoted nodes include both delimiters and retain an

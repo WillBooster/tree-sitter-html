@@ -480,6 +480,11 @@ static bool in_svg(const Scanner *scanner) {
     return has_open_tag(scanner, &svg);
 }
 
+// HTML reads `<image>` as `<img>`, while SVG has an `image` element with an end tag.
+static bool is_void_element(const Scanner *scanner, const Tag *tag) {
+    return tag_is_void(tag) && !(tag->type == IMAGE && in_svg(scanner));
+}
+
 // code-gauge-allow functionCognitiveComplexity -- The attribute states share one lookahead scan; extracting transitions would only relocate the state machine.
 static bool at_self_closing_tag(TSLexer *lexer) {
     int32_t previous = 0;
@@ -506,7 +511,7 @@ static bool scan_start_tag_name(Scanner *scanner, TSLexer *lexer) {
     lexer->mark_end(lexer);
     push_tag(scanner, tag);
     lexer->result_symbol = START_TAG_NAME;
-    if (tag_is_void(&tag)) {
+    if (is_void_element(scanner, &tag)) {
         lexer->result_symbol = VOID_START_TAG_NAME;
     } else if ((tag.type == SCRIPT || tag.type == STYLE) && !(in_svg(scanner) && at_self_closing_tag(lexer))) {
         lexer->result_symbol = tag.type == SCRIPT ? SCRIPT_START_TAG_NAME : STYLE_START_TAG_NAME;
@@ -557,7 +562,7 @@ static bool accepts_start_tag(const bool *valid_symbols) {
 // code-gauge-allow functionCognitiveComplexity -- Dispatch order keeps implicit closes, raw and ordinary text, and tag tokens in their required order.
 static bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols) {
     if (valid_symbols[IMPLICIT_END_TAG] && !valid_symbols[SELF_CLOSING_TAG_DELIMITER] &&
-        top_tag(scanner) && tag_is_void(top_tag(scanner))) {
+        top_tag(scanner) && is_void_element(scanner, top_tag(scanner))) {
         lexer->mark_end(lexer);
         pop_tag(scanner);
         lexer->result_symbol = IMPLICIT_END_TAG;
