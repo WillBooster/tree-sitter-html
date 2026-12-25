@@ -55,7 +55,7 @@ are. In text, a legacy name also ends the reference inside a longer undefined na
 literal. The inside of a start tag follows the HTML tokenizer: an attribute name reaches the next whitespace, `/`, `>`, or
 `=`, an unquoted value reaches the next whitespace or `>`, a `/` that does not close the tag is skipped, and an `=` directly
 before `>` has no value. Comment-shaped text in a tag is therefore attribute content. An end tag reaches the next `>` or the
-end of the input, and its last anonymous child covers everything after the name and any whitespace that follows it. Whitespace after `=` separates the operator from
+end of the input, and its last anonymous child covers everything after the name and any ASCII whitespace that follows it. Whitespace after `=` separates the operator from
 the value, so `noval= bool` remains one attribute with the unquoted value `bool`.
 
 ## Support Scope
