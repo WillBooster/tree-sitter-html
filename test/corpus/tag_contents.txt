@@ -242,13 +242,10 @@ End tag openers without a name
 ==================
 Centered content ends a paragraph
 ==================
-<br><p>
-<CENTER><img src="top1.jpg"></CENTER>
+<p>before<CENTER>inside</CENTER>
 ---
 
 (document
-  (void_element
-    (tag_name))
   (element
     (start_tag
       (tag_name))
@@ -256,11 +253,6 @@ Centered content ends a paragraph
   (element
     (start_tag
       (tag_name))
-    (void_element
-      (tag_name)
-      (attribute
-        (attribute_name)
-        (doublequoted_attribute_value
-          (attribute_value))))
+    (text)
     (end_tag
       (tag_name))))
