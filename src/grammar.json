@@ -40,10 +40,6 @@
       "value": "[Dd][Oo][Cc][Tt][Yy][Pp][Ee]"
     },
     "doctype_value": {
-      "type": "SYMBOL",
-      "name": "_doctype_body"
-    },
-    "_doctype_body": {
       "type": "PATTERN",
       "value": "[^>]+"
     },

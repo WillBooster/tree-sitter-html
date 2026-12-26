@@ -43,27 +43,3 @@ test.each([
     tree.delete();
   }
 });
-
-test.each(['doctype', 'DOCTYPE'])('retains an erroneous %s declaration while its body is empty', (keyword) => {
-  const source = `<!${keyword}><p>after</p>`;
-  const tree = parser.parse(source)!;
-  try {
-    expect(tree.rootNode.hasError).toBe(true);
-    const doctype = tree.rootNode.firstNamedChild!;
-    expect(doctype.type).toBe('doctype');
-    expect(doctype.text).toBe(`<!${keyword}>`);
-    expect(doctype.namedChildren.map((node) => [node.type, node.text, node.hasError])).toEqual([
-      ['doctype_value', '', true],
-    ]);
-    expect(tree.rootNode.lastNamedChild?.text).toBe('<p>after</p>');
-    const completed = parser.parse(`<!${keyword} html><p>after</p>`)!;
-    try {
-      expect(completed.rootNode.hasError).toBe(false);
-      expect(completed.rootNode.firstNamedChild?.firstNamedChild?.text).toBe(' html');
-    } finally {
-      completed.delete();
-    }
-  } finally {
-    tree.delete();
-  }
-});

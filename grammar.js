@@ -48,9 +48,7 @@ module.exports = grammar({
 
     _doctype: _ => /[Dd][Oo][Cc][Tt][Yy][Pp][Ee]/,
 
-    doctype_value: $ => $._doctype_body,
-
-    _doctype_body: _ => /[^>]+/,
+    doctype_value: _ => /[^>]+/,
 
     _node: $ => choice(
       $.doctype,
