@@ -40,11 +40,12 @@
       "value": "[Dd][Oo][Cc][Tt][Yy][Pp][Ee]"
     },
     "doctype_value": {
-      "type": "REPEAT1",
-      "content": {
-        "type": "PATTERN",
-        "value": "[^>]+"
-      }
+      "type": "SYMBOL",
+      "name": "_doctype_body"
+    },
+    "_doctype_body": {
+      "type": "PATTERN",
+      "value": "[^>]+"
     },
     "_node": {
       "type": "CHOICE",
@@ -216,29 +217,8 @@
           "value": "start_tag"
         },
         {
-          "type": "CHOICE",
-          "members": [
-            {
-              "type": "SYMBOL",
-              "name": "raw_text"
-            },
-            {
-              "type": "BLANK"
-            }
-          ]
-        },
-        {
-          "type": "CHOICE",
-          "members": [
-            {
-              "type": "SYMBOL",
-              "name": "end_tag"
-            },
-            {
-              "type": "SYMBOL",
-              "name": "_implicit_end_tag"
-            }
-          ]
+          "type": "SYMBOL",
+          "name": "_raw_content"
         }
       ]
     },
@@ -254,6 +234,15 @@
           "named": true,
           "value": "start_tag"
         },
+        {
+          "type": "SYMBOL",
+          "name": "_raw_content"
+        }
+      ]
+    },
+    "_raw_content": {
+      "type": "SEQ",
+      "members": [
         {
           "type": "CHOICE",
           "members": [
@@ -336,33 +325,8 @@
           "value": "tag_name"
         },
         {
-          "type": "REPEAT",
-          "content": {
-            "type": "CHOICE",
-            "members": [
-              {
-                "type": "SYMBOL",
-                "name": "attribute"
-              },
-              {
-                "type": "STRING",
-                "value": "/"
-              }
-            ]
-          }
-        },
-        {
-          "type": "CHOICE",
-          "members": [
-            {
-              "type": "STRING",
-              "value": ">"
-            },
-            {
-              "type": "STRING",
-              "value": "/>"
-            }
-          ]
+          "type": "SYMBOL",
+          "name": "_raw_tag_end"
         }
       ]
     },
@@ -382,6 +346,15 @@
           "named": true,
           "value": "tag_name"
         },
+        {
+          "type": "SYMBOL",
+          "name": "_raw_tag_end"
+        }
+      ]
+    },
+    "_raw_tag_end": {
+      "type": "SEQ",
+      "members": [
         {
           "type": "REPEAT",
           "content": {

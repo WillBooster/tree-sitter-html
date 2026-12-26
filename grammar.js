@@ -48,7 +48,9 @@ module.exports = grammar({
 
     _doctype: _ => /[Dd][Oo][Cc][Tt][Yy][Pp][Ee]/,
 
-    doctype_value: _ => repeat1(/[^>]+/),
+    doctype_value: $ => $._doctype_body,
+
+    _doctype_body: _ => /[^>]+/,
 
     _node: $ => choice(
       $.doctype,
@@ -83,12 +85,15 @@ module.exports = grammar({
 
     script_element: $ => seq(
       alias($.script_start_tag, $.start_tag),
-      optional($.raw_text),
-      choice($.end_tag, $._implicit_end_tag),
+      $._raw_content,
     ),
 
     style_element: $ => seq(
       alias($.style_start_tag, $.start_tag),
+      $._raw_content,
+    ),
+
+    _raw_content: $ => seq(
       optional($.raw_text),
       choice($.end_tag, $._implicit_end_tag),
     ),
@@ -103,13 +108,16 @@ module.exports = grammar({
     script_start_tag: $ => seq(
       '<',
       alias($._script_start_tag_name, $.tag_name),
-      repeat(choice($.attribute, '/')),
-      choice('>', '/>'),
+      $._raw_tag_end,
     ),
 
     style_start_tag: $ => seq(
       '<',
       alias($._style_start_tag_name, $.tag_name),
+      $._raw_tag_end,
+    ),
+
+    _raw_tag_end: $ => seq(
       repeat(choice($.attribute, '/')),
       choice('>', '/>'),
     ),
