@@ -238,3 +238,21 @@ End tag openers without a name
     (comment)
     (end_tag
       (tag_name))))
+
+==================
+Centered content ends a paragraph
+==================
+<p>before<CENTER>inside</CENTER>
+---
+
+(document
+  (element
+    (start_tag
+      (tag_name))
+    (text))
+  (element
+    (start_tag
+      (tag_name))
+    (text)
+    (end_tag
+      (tag_name))))
