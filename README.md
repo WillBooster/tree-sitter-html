@@ -145,7 +145,9 @@ try {
 }
 ```
 
-The `document` children cover the input in source order. `text` includes whitespace and `entity` retains the
+The `document` children cover the input in source order except for an initial byte order mark (U+FEFF),
+which Tree-sitter skips. To recover that prefix, use `source.slice(0, fragment.rootNode.startIndex)`
+before deleting the tree. `text` includes whitespace and `entity` retains the
 original reference for the caller to decode. Each `start_tag` (including a self-closing tag) and `end_tag` has
 one named child, `tag_name`, in its original case. Attributes stay inside the tag. There is no tag matching.
 An unfinished tag with a name at the end of the input is an `incomplete_tag`. The `comment` node also covers
