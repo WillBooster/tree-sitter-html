@@ -1,30 +1,10 @@
-import fs from 'node:fs';
-import path from 'node:path';
-
 import { Language, Parser } from '@willbooster/web-tree-sitter';
 import { expect, test } from 'vitest';
 
-const Root = path.join(import.meta.dirname, '../..');
-const WasmPath = path.join(Root, 'tree-sitter-html.wasm');
-await Parser.init();
-const parser = new Parser();
-parser.setLanguage(await Language.load(WasmPath));
+import { testWasmBuild } from '../helpers/wasmBuild.js';
 
-// The tests load the existing Wasm build, so a stale one would hide an edit that makes error recovery slower than linear.
-test('uses a Wasm build built from the current parser', () => {
-  const sources = [
-    'tree-sitter.json',
-    'grammar.js',
-    ...fs
-      .readdirSync(path.join(Root, 'src'), { recursive: true, encoding: 'utf8' })
-      .filter((file) => /\.[ch]$/.test(file))
-      .map((file) => `src/${file}`),
-  ].map((name) => fs.statSync(path.join(Root, name)).mtimeMs);
-  expect(
-    Math.max(...sources) > fs.statSync(WasmPath).mtimeMs,
-    'generation inputs or src/ changed after the Wasm build was built; run `bun run build/ci`'
-  ).toBe(false);
-});
+await Parser.init();
+const parser = new Parser().setLanguage(await Language.load(testWasmBuild('html')));
 
 // Consumers parse files being edited, so recovering from many errors must stay linear: ten times the lines take about
 // ten times as long, against a hundred times for quadratic recovery. The ratio catches a cost that grows faster than

@@ -1,12 +1,10 @@
-import path from 'node:path';
-
 import { Language, Parser } from '@willbooster/web-tree-sitter';
 import { afterAll, expect, test } from 'vitest';
 
+import { testWasmBuild } from '../helpers/wasmBuild.js';
+
 await Parser.init();
-const parser = new Parser().setLanguage(
-  await Language.load(path.join(import.meta.dirname, '../../tree-sitter-html_tokens.wasm'))
-);
+const parser = new Parser().setLanguage(await Language.load(testWasmBuild('html_tokens')));
 afterAll(() => parser.delete());
 
 test('tag mentions leave subsequent markup and character references visible', () => {
