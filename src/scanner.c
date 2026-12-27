@@ -31,10 +31,15 @@ typedef struct {
 } TagFrame;
 
 typedef struct {
-    uint64_t hash;
-    uint32_t children[2];
+    union {
+        uint64_t hash;
+        uint32_t children[2];
+    };
     uint32_t frame;
-    uint8_t bit;
+    union {
+        uint32_t collision;
+        uint8_t bit;
+    };
 } NameNode;
 
 typedef struct {
@@ -118,15 +123,14 @@ static uint32_t insert_name(Scanner *scanner, uint32_t root, const Tag *tag, uin
         collision = current;
         if (name_matches(scanner, current, tag)) return root;
     }
-    NameNode leaf = {hash, {collision, 0}, scanner->frames.size + 1, 0};
+    NameNode leaf = {.hash = hash, .frame = scanner->frames.size + 1, .collision = collision};
     array_push(&scanner->names, leaf);
     uint32_t inserted = scanner->names.size;
     if (current && !collision) {
-        uint8_t bit = 0;
         uint64_t difference = hash ^ scanner->names.contents[current - 1].hash;
-        while (!(difference & (UINT64_C(1) << bit))) bit++;
+        uint8_t bit = (uint8_t)__builtin_ctzll(difference);
         while (depth && scanner->names.contents[path[depth - 1] - 1].bit > bit) current = path[--depth];
-        NameNode branch = {0, {0, 0}, 0, bit};
+        NameNode branch = {.bit = bit};
         branch.children[hash_bit(hash, bit)] = inserted;
         branch.children[!hash_bit(hash, bit)] = current;
         array_push(&scanner->names, branch);
@@ -153,7 +157,7 @@ static bool has_open_tag(const Scanner *scanner, const Tag *tag) {
 }
 
 static bool name_matches(const Scanner *scanner, uint32_t leaf, const Tag *tag) {
-    for (; leaf; leaf = scanner->names.contents[leaf - 1].children[0]) {
+    for (; leaf; leaf = scanner->names.contents[leaf - 1].collision) {
         const Tag *candidate = &scanner->frames.contents[scanner->names.contents[leaf - 1].frame - 1].tag;
         if (tag_eq(candidate, tag)) return true;
     }

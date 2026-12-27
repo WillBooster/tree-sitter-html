@@ -111,17 +111,20 @@ function expectLinearParseTime(small: string, large: string, hasError: boolean):
 function parseCpuTime(source: string, expectedError: boolean): number {
   // Linux CPU accounting can be too coarse for a single short parse. Average a batch spanning
   // at least 20 ms of thread CPU time so a quantized minimum cannot dominate the scaling ratio.
+  let errorsMatch = true;
+  const start = process.threadCpuUsage();
+  let completed = 0;
   for (let count = 1; ; count *= 2) {
-    let errorsMatch = true;
-    const start = process.threadCpuUsage();
-    for (let run = 0; run < count; run++) {
+    for (; completed < count; completed++) {
       const tree = parser.parse(source);
       if (!tree) throw new Error('The parser returned no tree');
       errorsMatch = tree.rootNode.hasError === expectedError && errorsMatch;
       tree.delete();
     }
     const { system, user } = process.threadCpuUsage(start);
-    expect(errorsMatch).toBe(true);
-    if (system + user >= 20_000) return (system + user) / count;
+    if (system + user >= 20_000) {
+      expect(errorsMatch).toBe(true);
+      return (system + user) / count;
+    }
   }
 }

@@ -121,13 +121,11 @@ static bool is_extended_name(const char *name, unsigned length) {
 }
 
 static bool html_entity_alpha(int32_t character) {
-    return (character >= 'a' && character <= 'z') || (character >= 'A' && character <= 'Z');
+    return ((uint32_t)character | 0x20u) - 'a' < 26;
 }
 
 static bool html_entity_digit(int32_t character, bool hexadecimal) {
-    return (character >= '0' && character <= '9') ||
-           (hexadecimal && ((character >= 'a' && character <= 'f') ||
-                            (character >= 'A' && character <= 'F')));
+    return (uint32_t)character - '0' < 10 || (hexadecimal && ((uint32_t)character | 0x20u) - 'a' < 6);
 }
 
 #endif
