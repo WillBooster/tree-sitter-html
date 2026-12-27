@@ -127,6 +127,33 @@ let mut parser = tree_sitter::Parser::new();
 parser.set_language(&tree_sitter_html::LANGUAGE.into())?;
 ```
 
+### Flat HTML tokens for text extraction
+
+The npm package includes a second grammar for fragments such as feed headlines that mention tags.
+Load `tree-sitter-html_tokens.wasm` in place of `tree-sitter-html.wasm` to parse the whole input in HTML's
+data state between tags. For example, in `<textarea> vs <b>editors</b>` the two `b` tags remain visible.
+The document grammar treats them as part of the textarea's text.
+
+```js
+const tokens = fileURLToPath(import.meta.resolve('@willbooster/tree-sitter-html/tree-sitter-html_tokens.wasm'));
+parser.setLanguage(await Language.load(tokens));
+const fragment = parser.parse('<textarea> vs <b>editors</b>');
+try {
+  console.log(fragment.rootNode.namedChildren.map((node) => [node.type, node.text]));
+} finally {
+  fragment.delete();
+}
+```
+
+The `document` children cover the input in source order except for an initial byte order mark (U+FEFF),
+which Tree-sitter skips. To recover that prefix, use `source.slice(0, fragment.rootNode.startIndex)`
+before deleting the tree. `text` includes whitespace and `entity` retains the
+original reference for the caller to decode. Each `start_tag` (including a self-closing tag) and `end_tag` has
+one named child, `tag_name`, in its original case. Attributes stay inside the tag. There is no tag matching.
+An unfinished tag with a name at the end of the input is an `incomplete_tag`. The `comment` node also covers
+declarations and processing instructions. The grammar and node types are in `tokens/grammar.js` and
+`tokens/src/node-types.json`.
+
 ## Development
 
 ```sh
@@ -145,13 +172,14 @@ not the ones this package ships with. Its first run downloads that CLI from the 
 with `cargo` (whose build runs the CMake that `mise.toml` pins) when the download fails or the release has no binary that runs here. Run other CLI commands through it as
 well (e.g. `script/tree-sitter parse file.html`).
 
-After changing the grammar or `tree-sitter.json`, run `bun run generate` and commit `src/`. The Wasm build regenerates the parser sources before compilation.
+After changing either grammar or `tree-sitter.json`, run `bun run generate` and commit changes in `src/` and
+`tokens/src/`. The Wasm build regenerates the parser sources before compilation.
 
 `bun run test` runs:
 
 - the corpus in `test/corpus`, with the native build and with the Wasm build (the first run downloads the WASI SDK);
-- a check that the real-world HTML files in `examples/`, the checked-in ones and those of the cloned repositories, fail
-  to parse exactly as listed in `script/known-failures.txt`. The first run clones the repositories. The example repositories are pinned to commits in
+- a check that the token grammar parses all HTML files in `examples/` and the document grammar fails to parse
+  exactly those listed in `script/known-failures.txt`. The first run clones the repositories. The example repositories are pinned to commits in
   `script/parse-examples`. After a grammar change or a moved pin alters that list, `script/parse-examples` rewrites it;
   review its diff before committing;
 - a performance check (`test/unit/performance.test.ts`) that recovering from an error on each line takes linear

@@ -1,0 +1,5 @@
+# Kept here because the root .gitattributes is generated.
+grammar.json linguist-generated
+node-types.json linguist-generated
+parser.c linguist-generated
+tree_sitter/* linguist-generated

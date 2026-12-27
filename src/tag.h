@@ -2,7 +2,7 @@
 #define TREE_SITTER_HTML_TAG_H_
 
 #include "tree_sitter/array.h"
-#include "tree_sitter/parser.h"
+#include "lexer.h"
 
 #include <string.h>
 #include <wctype.h>
@@ -192,10 +192,6 @@ static inline bool is_html_whitespace(int32_t character);
 static inline int32_t ascii_upper(int32_t character);
 static void append_utf8(String *text, uint32_t character);
 static bool slice_eq(const char *contents, unsigned size, const char *expected, unsigned expected_size);
-
-static inline bool at_eof(const TSLexer *lexer) {
-    return lexer->lookahead == 0 && lexer->eof(lexer);
-}
 
 static inline bool is_unicode_whitespace(int32_t c) {
     return c >= 0 && (c < 0x80 ? (c == ' ' || (uint32_t)(c - '\t') < 5) : iswspace((wint_t)c) != 0);

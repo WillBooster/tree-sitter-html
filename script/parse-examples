@@ -1,8 +1,5 @@
 #!/usr/bin/env bash
 
-# Parses real-world HTML files cloned into examples/ and rewrites script/known-failures.txt, the list of
-# files that fail to parse. With --check, fails instead when that list would change.
-
 set -euo pipefail
 
 check=false
@@ -88,6 +85,12 @@ failures=$(mktemp)
 trap 'rm -f "$files" "$output" "$failures"' EXIT
 
 find examples -type f \( -name '*.html' -o -name '*.htm' \) -print | LC_ALL=C sort > "$files"
+
+if ! script/tree-sitter parse --grammar-path tokens -q -s --time --timeout 30000000 --paths "$files" > "$output"; then
+  cat "$output" >&2
+  exit 1
+fi
+grep '^Total parses' "$output"
 
 # The CLI exits non-zero whenever a file fails, so the output decides success. `--time` makes it print
 # a line for each file, including files that exceed `--timeout` (30 s), which bounds a runaway parse. The largest
