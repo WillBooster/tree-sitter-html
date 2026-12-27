@@ -52,8 +52,6 @@ static bool scan_unquoted_attribute_fragment(TSLexer *lexer);
 static bool is_unquoted_attribute_content(int32_t character);
 static bool is_attribute_whitespace(int32_t character);
 
-static inline void advance(TSLexer *lexer) { lexer->advance(lexer, false); }
-
 static inline void skip(TSLexer *lexer) { lexer->advance(lexer, true); }
 
 static inline Tag *top_tag(Scanner *scanner) {
@@ -176,27 +174,6 @@ static uint64_t name_hash(const Tag *tag) {
 
 static unsigned hash_bit(uint64_t hash, uint8_t bit) {
     return (hash >> bit) & 1;
-}
-
-static void scan_comment(TSLexer *lexer, bool delimited) {
-    // The opening dashes count toward `-->`, so `<!-->` is a complete comment, but not toward `--!>`.
-    unsigned dashes = 2;
-    unsigned bang_dashes = 4;
-    bool bang = false;
-    while (!at_eof(lexer) && (lexer->lookahead != '>' || (delimited && dashes < 2 && !bang))) {
-        if (lexer->lookahead == '-') {
-            dashes++;
-            bang = false;
-        } else {
-            bang = lexer->lookahead == '!' && dashes >= bang_dashes;
-            dashes = 0;
-            bang_dashes = 2;
-        }
-        advance(lexer);
-    }
-    advance(lexer);
-    lexer->mark_end(lexer);
-    lexer->result_symbol = COMMENT;
 }
 
 static bool is_raw_name_boundary(TSLexer *lexer);
@@ -656,7 +633,7 @@ static bool scan_markup_open(Scanner *scanner, TSLexer *lexer, const bool *valid
     if (closing) {
         advance(lexer);
         if (valid_symbols[COMMENT] && !html_entity_alpha(lexer->lookahead)) {
-            scan_comment(lexer, false);
+            scan_comment(lexer, false, COMMENT);
             return true;
         }
     }
@@ -668,7 +645,7 @@ static bool scan_declaration(TSLexer *lexer) {
     bool dash = lexer->lookahead == '-';
     bool matched = dash ? scan_raw_name(lexer, "--", 2) : scan_raw_name(lexer, "DOCTYPE", 7);
     if (matched && !dash) return false;
-    scan_comment(lexer, matched);
+    scan_comment(lexer, matched, COMMENT);
     return true;
 }
 

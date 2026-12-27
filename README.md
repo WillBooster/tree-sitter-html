@@ -127,6 +127,31 @@ let mut parser = tree_sitter::Parser::new();
 parser.set_language(&tree_sitter_html::LANGUAGE.into())?;
 ```
 
+### Flat HTML tokens for text extraction
+
+The npm package includes a second grammar for fragments such as feed headlines that mention tags.
+Load `tree-sitter-html_tokens.wasm` in place of `tree-sitter-html.wasm` to parse the whole input in HTML's
+data state between tags. For example, in `<textarea> vs <b>editors</b>` the two `b` tags remain visible.
+The document grammar treats them as part of the textarea's text.
+
+```js
+const tokens = fileURLToPath(import.meta.resolve('@willbooster/tree-sitter-html/tree-sitter-html_tokens.wasm'));
+parser.setLanguage(await Language.load(tokens));
+const fragment = parser.parse('<textarea> vs <b>editors</b>');
+try {
+  console.log(fragment.rootNode.namedChildren.map((node) => [node.type, node.text]));
+} finally {
+  fragment.delete();
+}
+```
+
+The `document` children cover the input in source order. `text` includes whitespace and `entity` retains the
+original reference for the caller to decode. Each `start_tag` (including a self-closing tag) and `end_tag` has
+one named child, `tag_name`, in its original case. Attributes stay inside the tag. There is no tag matching.
+An unfinished tag with a name at the end of the input is an `incomplete_tag`. The `comment` node also covers
+declarations and processing instructions. The grammar and node types are in `tokens/grammar.js` and
+`tokens/src/node-types.json`.
+
 ## Development
 
 ```sh
@@ -145,7 +170,8 @@ not the ones this package ships with. Its first run downloads that CLI from the 
 with `cargo` (whose build runs the CMake that `mise.toml` pins) when the download fails or the release has no binary that runs here. Run other CLI commands through it as
 well (e.g. `script/tree-sitter parse file.html`).
 
-After changing the grammar or `tree-sitter.json`, run `bun run generate` and commit `src/`. The Wasm build regenerates the parser sources before compilation.
+After changing either grammar or `tree-sitter.json`, run `bun run generate` and commit changes in `src/` and
+`tokens/src/`. The Wasm build regenerates the parser sources before compilation.
 
 `bun run test` runs:
 

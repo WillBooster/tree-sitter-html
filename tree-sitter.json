@@ -6,9 +6,16 @@
       "camelcase": "HTML",
       "scope": "source.html",
       "path": ".",
-      "external-files": ["src/tag.h", "src/characterReference.h"],
+      "external-files": ["src/tag.h", "src/characterReference.h", "src/lexer.h"],
       "file-types": ["html"],
       "injection-regex": "html"
+    },
+    {
+      "name": "html_tokens",
+      "camelcase": "HTMLTokens",
+      "scope": "source.html.tokens",
+      "path": "tokens",
+      "external-files": ["src/characterReference.h", "src/lexer.h"]
     }
   ],
   "metadata": {
