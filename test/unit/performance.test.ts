@@ -96,17 +96,17 @@ function longAncestorClose(count: number): string {
 function expectLinearParseTime(small: string, large: string, hasError: boolean): void {
   parseCpuTime(large, hasError);
   parseCpuTime(large, hasError);
-  // A faster small sample can expose a regression. Once the denominator is fixed, a faster
-  // large sample can only lower the ratio.
+  // Interleave the sizes so a change in runner speed can affect both minima. A faster small
+  // sample can expose a regression, but another large sample can only improve a passing ratio.
   let smallFastest = Infinity;
+  let largeFastest = Infinity;
   for (let run = 0; run < Samples; run++) {
     smallFastest = Math.min(smallFastest, parseCpuTime(small, hasError));
+    if (largeFastest / smallFastest >= MaxTimeRatio) {
+      largeFastest = Math.min(largeFastest, parseCpuTime(large, hasError));
+    }
   }
-  let ratio = Infinity;
-  for (let run = 0; run < Samples && ratio >= MaxTimeRatio; run++) {
-    ratio = Math.min(ratio, parseCpuTime(large, hasError) / smallFastest);
-  }
-  expect(ratio).toBeLessThan(MaxTimeRatio);
+  expect(largeFastest / smallFastest).toBeLessThan(MaxTimeRatio);
 }
 
 function parseCpuTime(source: string, expectedError: boolean): number {
