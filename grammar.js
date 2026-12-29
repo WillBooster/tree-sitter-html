@@ -30,25 +30,22 @@ module.exports = grammar({
     $.processing_instruction,
     $._element_text,
     $._attribute_entity,
-    $._unquoted_attribute_entity,
     $._attribute_fragment,
     $._void_start_tag_name,
     $.entity,
     $._empty_attribute_value,
     $._end_tag_close,
+    '<!doctype',
   ],
 
   rules: {
     document: $ => repeat($._node),
 
     doctype: $ => seq(
-      '<!',
-      alias($._doctype, 'doctype'),
+      '<!doctype',
       $.doctype_value,
       '>',
     ),
-
-    _doctype: _ => /[Dd][Oo][Cc][Tt][Yy][Pp][Ee]/,
 
     doctype_value: _ => /[^>]+/,
 
@@ -155,17 +152,10 @@ module.exports = grammar({
 
     attribute_name: _ => /[^>/\s][^>/=\s]*/,
 
-    unquoted_attribute_value: $ => seq(
-      choice(
-        alias($._unquoted_attribute_entity, $.entity),
-        /[^>"'\s&][^>\s&]*/,
-        $._attribute_fragment,
-      ),
-      repeat(choice(
-        alias($._attribute_entity, $.entity),
-        $._attribute_fragment,
-      )),
-    ),
+    unquoted_attribute_value: $ => repeat1(choice(
+      alias($._attribute_entity, $.entity),
+      $._attribute_fragment,
+    )),
 
     singlequoted_attribute_value: $ => seq('\'', optional(alias(repeat1(choice(
       alias($._attribute_entity, $.entity),
