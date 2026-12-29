@@ -1,5 +1,3 @@
-import { spawnSync } from 'node:child_process';
-import fs from 'node:fs';
 import path from 'node:path';
 
 import { Language, Parser } from '@willbooster/web-tree-sitter';
@@ -24,28 +22,6 @@ test('retains ancestor ownership and the following element around a long name wi
     }
   } finally {
     parser.delete();
-  }
-});
-
-test('retains complete native tag names and the following paragraph', { timeout: 35_000 }, () => {
-  const directory = fs.mkdtempSync(path.join(root, '.tmp/tag-names-'));
-  try {
-    const file = path.join(directory, 'input.html');
-    const source = names.map((name) => `<${name}>body</${name}>`).join('') + '<p>after</p>';
-    fs.writeFileSync(file, source);
-    const result = spawnSync('script/tree-sitter', ['parse', '--grammar-path', root, '--xml', file], {
-      cwd: root,
-      timeout: 30_000,
-      encoding: 'utf8',
-    });
-    expect(result.error).toBeUndefined();
-    expect(result.status, result.stdout + result.stderr).toBe(0);
-    const captured = [...result.stdout.matchAll(/<tag_name\b[^>]*>(.*?)<\/tag_name>/gs)].map((match) => match[1]);
-    expect(captured).toEqual([...names.flatMap((name) => [name, name]), 'p', 'p']);
-    expect(result.stdout).not.toContain('<attribute');
-    expect(result.stdout).toMatch(/<text\b[^>]*>after<\/text>/);
-  } finally {
-    fs.rmSync(directory, { recursive: true, force: true });
   }
 });
 

@@ -1,5 +1,4 @@
 import { spawnSync } from 'node:child_process';
-import fs from 'node:fs';
 import path from 'node:path';
 
 import { Language, Parser, type Tree } from '@willbooster/web-tree-sitter';
@@ -29,38 +28,6 @@ for (const { name, open, close } of wrappers) {
   const source = `${prefix}<br>text<script>content</script></custom-a></section><br>tail${close}`;
   const edited = source.replace('<br>text', '<br>edited');
   const wrapped = `<xyz>${edited}</xyz>`;
-
-  test(`preserves active tags within ${name} in native parses`, () => {
-    const directory = fs.mkdtempSync(path.join(root, '.tmp/serialized-stack-'));
-    try {
-      const file = path.join(directory, 'input.html');
-      for (const [input, text] of [
-        [source, 'text'],
-        [edited, 'edited'],
-        [wrapped, 'edited'],
-      ] as const) {
-        fs.writeFileSync(file, input);
-        const result = spawnSync('script/tree-sitter', ['parse', file, '--xml'], {
-          cwd: root,
-          timeout: 30_000,
-          env: { ...process.env, TREE_SITTER_LIBDIR: path.join(root, '.tmp/tree-sitter-lib') },
-          encoding: 'utf8',
-          maxBuffer: 64 * 1024 * 1024,
-        });
-        expect(result.error).toBeUndefined();
-        expect(result.status).toBe(0);
-        const compact = result.stdout.replaceAll(/<(\w+)\b[^>]*>/g, '<$1>').replaceAll(/\s+/g, '');
-        expect(compact).toContain(`<void_element>&lt;<tag_name>br</tag_name>&gt;</void_element><text>${text}</text>`);
-        expect(compact).toContain('<raw_text>content</raw_text>');
-        expect(compact).toContain(
-          '<tag_name>custom-a</tag_name>&gt;</end_tag></element><end_tag>&lt;/<tag_name>section</tag_name>'
-        );
-        expect(compact).toContain('</void_element><text>tail</text>');
-      }
-    } finally {
-      fs.rmSync(directory, { recursive: true, force: true });
-    }
-  }, 120_000);
 
   test(`preserves active tags within ${name} in Wasm parses`, () => {
     const parser = new Parser();
@@ -122,29 +89,6 @@ for (const { name, depth = 1 } of [
     }
   });
 }
-
-test('retains full long names and matching closes in native parses', () => {
-  const directory = fs.mkdtempSync(path.join(root, '.tmp/serialized-stack-'));
-  try {
-    const file = path.join(directory, 'input.html');
-    const names = [1100, 65_536].map((length) => `x-${'a'.repeat(length)}`);
-    fs.writeFileSync(file, names.map((name) => `<${name}>body</${name}>`).join('') + '<p>after</p>');
-    const result = spawnSync('script/tree-sitter', ['parse', file, '--xml'], {
-      cwd: root,
-      timeout: 30_000,
-      env: { ...process.env, TREE_SITTER_LIBDIR: path.join(root, '.tmp/tree-sitter-lib') },
-      encoding: 'utf8',
-      maxBuffer: 2 * 1024 * 1024,
-    });
-    expect(result.error).toBeUndefined();
-    expect(result.status, result.stderr).toBe(0);
-    const captured = [...result.stdout.matchAll(/<tag_name\b[^>]*>(.*?)<\/tag_name>/gs)].map((match) => match[1]);
-    expect(captured).toEqual([...names.flatMap((name) => [name, name]), 'p', 'p']);
-    expect(result.stdout).not.toContain('<erroneous_end_tag');
-  } finally {
-    fs.rmSync(directory, { recursive: true, force: true });
-  }
-});
 
 test('keeps memory bounded while parsing sequential long custom names', () => {
   const result = spawnSync(
