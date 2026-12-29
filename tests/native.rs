@@ -5,7 +5,15 @@ fn retains_complete_tag_names_and_following_paragraph() {
     let long = format!("x-{}", "a".repeat(1100));
     let longest = format!("x-{}", "a".repeat(65_536));
     let unicode = [
-        "x-é", "x-α", "x-名", "x-a\u{301}", "emotion-😍", "x-a_b", "x-a.b", "x-·", "x-\u{200D}",
+        "x-é",
+        "x-α",
+        "x-名",
+        "x-a\u{301}",
+        "emotion-😍",
+        "x-a_b",
+        "x-a.b",
+        "x-·",
+        "x-\u{200D}",
         "x-\u{A0}",
     ];
     for names in [&unicode[..], &[long.as_str(), longest.as_str()]] {
@@ -27,7 +35,11 @@ fn retains_complete_tag_names_and_following_paragraph() {
                 assert_eq!(tag.named_child_count(), 1);
                 assert_node(tag.named_child(0), &source, "tag_name", name);
             }
-            let text = if index == names.len() { "after" } else { "body" };
+            let text = if index == names.len() {
+                "after"
+            } else {
+                "body"
+            };
             assert_node(element.named_child(1), &source, "text", text);
         }
     }
@@ -83,7 +95,12 @@ fn check_active_tags(open: &str, text: &str, close: &str) {
     assert_node(script.named_child(1), &source, "raw_text", "content");
     let end = assert_node(custom.named_child(4), &source, "end_tag", "</custom-a>");
     assert_node(end.named_child(0), &source, "tag_name", "custom-a");
-    let end = assert_node(custom.next_named_sibling(), &source, "end_tag", "</section>");
+    let end = assert_node(
+        custom.next_named_sibling(),
+        &source,
+        "end_tag",
+        "</section>",
+    );
     assert_node(end.named_child(0), &source, "tag_name", "section");
     let br = assert_node(node.next_named_sibling(), &source, "void_element", "<br>");
     assert_node(br.next_named_sibling(), &source, "text", "tail");
