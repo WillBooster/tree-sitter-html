@@ -8,10 +8,10 @@
 
 #define STATE_COUNT 12
 #define LARGE_STATE_COUNT 7
-#define LEX_STATE_COUNT 10
-#define SYMBOL_COUNT 16
+#define LEX_STATE_COUNT 9
+#define SYMBOL_COUNT 15
 #define ALIAS_COUNT 0
-#define TOKEN_COUNT 11
+#define TOKEN_COUNT 10
 #define EXTERNAL_TOKEN_COUNT 5
 #define FIELD_COUNT 0
 #define MAX_ALIAS_SEQUENCE_LENGTH 3
@@ -20,37 +20,35 @@
 #define SUPERTYPE_COUNT 0
 
 enum ts_symbol_identifiers {
-  anon_sym_AMP = 1,
-  anon_sym_LT = 2,
-  anon_sym_LT_SLASH = 3,
-  sym_tag_name = 4,
-  sym_text = 5,
-  sym_comment = 6,
-  sym_entity = 7,
-  sym__literal = 8,
-  sym__tag_end = 9,
-  sym__unfinished = 10,
-  sym_document = 11,
-  sym_start_tag = 12,
-  sym_end_tag = 13,
-  sym_incomplete_tag = 14,
-  aux_sym_document_repeat1 = 15,
+  anon_sym_LT = 1,
+  anon_sym_LT_SLASH = 2,
+  sym_tag_name = 3,
+  sym_text = 4,
+  sym_comment = 5,
+  sym_entity = 6,
+  sym__literal = 7,
+  sym__tag_end = 8,
+  sym__unfinished = 9,
+  sym_document = 10,
+  sym_start_tag = 11,
+  sym_end_tag = 12,
+  sym_incomplete_tag = 13,
+  aux_sym_document_repeat1 = 14,
 };
 
 static const uint8_t ts_string_data[] = {
-  101, 110, 116, 105, 116, 121, 0, 116, 101, 120, 116, 0, 100, 111, 99, 117, 
-  109, 101, 110, 116, 0, 99, 111, 109, 109, 101, 110, 116, 0, 115, 116, 97, 
-  114, 116, 95, 116, 97, 103, 0, 105, 110, 99, 111, 109, 112, 108, 101, 116, 
-  101, 95, 116, 97, 103, 0, 101, 110, 100, 95, 116, 97, 103, 0, 116, 97, 
-  103, 95, 110, 97, 109, 101, 0, 95, 116, 97, 103, 95, 101, 110, 100, 0, 
-  95, 117, 110, 102, 105, 110, 105, 115, 104, 101, 100, 0, 60, 0, 100, 111, 
-  99, 117, 109, 101, 110, 116, 95, 114, 101, 112, 101, 97, 116, 49, 0, 60, 
-  47, 0, 
+  101, 110, 116, 105, 116, 121, 0, 116, 101, 120, 116, 0, 100, 111, 99, 117,
+  109, 101, 110, 116, 0, 99, 111, 109, 109, 101, 110, 116, 0, 115, 116, 97,
+  114, 116, 95, 116, 97, 103, 0, 105, 110, 99, 111, 109, 112, 108, 101, 116,
+  101, 95, 116, 97, 103, 0, 101, 110, 100, 95, 116, 97, 103, 0, 116, 97,
+  103, 95, 110, 97, 109, 101, 0, 95, 116, 97, 103, 95, 101, 110, 100, 0,
+  95, 117, 110, 102, 105, 110, 105, 115, 104, 101, 100, 0, 60, 0, 100, 111,
+  99, 117, 109, 101, 110, 116, 95, 114, 101, 112, 101, 97, 116, 49, 0, 60,
+  47, 0,
 };
 
 static const uint32_t ts_symbol_name_offsets[] = {
   [ts_builtin_sym_end] = 76,
-  [anon_sym_AMP] = 7,
   [anon_sym_LT] = 92,
   [anon_sym_LT_SLASH] = 111,
   [sym_tag_name] = 62,
@@ -69,7 +67,6 @@ static const uint32_t ts_symbol_name_offsets[] = {
 
 static const TSSymbol ts_symbol_map[] = {
   [ts_builtin_sym_end] = ts_builtin_sym_end,
-  [anon_sym_AMP] = sym_text,
   [anon_sym_LT] = anon_sym_LT,
   [anon_sym_LT_SLASH] = anon_sym_LT_SLASH,
   [sym_tag_name] = sym_tag_name,
@@ -88,7 +85,6 @@ static const TSSymbol ts_symbol_map[] = {
 
 static const uint8_t ts_symbol_metadata[] = {
   [ts_builtin_sym_end] = 2,
-  [anon_sym_AMP] = 3,
   [anon_sym_LT] = 1,
   [anon_sym_LT_SLASH] = 1,
   [sym_tag_name] = 3,
@@ -114,27 +110,26 @@ static const TSSymbol ts_alias_sequences[1] = {
 };
 
 static const uint16_t ts_lex_table[] = {
-  232, 0, 10, 8, 7, 1, 1, 24, 0, 0, 0, 0, 0, 1, 1, 1, 
-  1, 1, 1, 1, 1, 1, 2, 2, 1, 2, 2, 1, 1, 1, 1, 1, 
-  1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 
-  1, 1, 1, 3, 1, 1, 1, 1, 1, 1, 1, 1, 4, 1, 1, 1, 
-  1, 1, 1, 1, 1, 1, 1, 1, 1, 5, 1, 2, 1, 1, 6, 6, 
-  6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 
-  6, 6, 6, 6, 6, 6, 6, 6, 1, 1, 1, 1, 1, 1, 6, 6, 
-  6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 
-  6, 6, 6, 6, 6, 6, 6, 6, 1, 1, 1, 1, 1, 65535, 16, 1, 
-  6, 1, 8202, 0, 1, 2, 0, 0, 10, 3, 8202, 0, 0, 0, 0, 1, 
-  0, 0, 0, 16386, 4, 4, 0, 16387, 0, 0, 0, 16388, 0, 5, 8, 16389, 
-  14, 6, 9, 16389, 17, 7, 10, 16390, 5, 0, 65535, 0, 5, 10, 5, 9, 
-  5, 10, 5, 9, 1, 4, 2, 8201, 4, 7, 1, 8197, 3, 4, 1, 8198, 
-  1, 8200, 3, 8197, 6, 0, 3, 8198, 6, 0, 7, 0, 6, 0, 65535, 0, 
-  7, 0, 65535, 0, 7, 0, 65535, 0, 
+  228, 0, 9, 8, 7, 1, 1, 24, 0, 0, 0, 0, 0, 1, 1, 1,
+  1, 1, 1, 1, 1, 1, 2, 2, 1, 2, 2, 1, 1, 1, 1, 1,
+  1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1,
+  1, 1, 1, 3, 1, 1, 1, 1, 1, 1, 1, 1, 4, 1, 1, 1,
+  1, 1, 1, 1, 1, 1, 1, 1, 1, 5, 1, 2, 1, 1, 6, 6,
+  6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6,
+  6, 6, 6, 6, 6, 6, 6, 6, 1, 1, 1, 1, 1, 1, 6, 6,
+  6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6,
+  6, 6, 6, 6, 6, 6, 6, 6, 1, 1, 1, 1, 1, 65535, 16, 1,
+  6, 1, 8201, 0, 1, 2, 0, 0, 10, 3, 8201, 0, 0, 0, 0, 1,
+  4, 4, 0, 16386, 0, 0, 0, 16387, 0, 5, 7, 16388, 14, 6, 8, 16388,
+  17, 7, 9, 16389, 5, 0, 65535, 0, 5, 9, 5, 8, 5, 9, 5, 8,
+  1, 4, 2, 8200, 4, 6, 1, 0, 3, 4, 1, 8197, 1, 8199, 3, 0,
+  6, 0, 3, 8197, 6, 0, 7, 0, 6, 0, 65535, 0, 7, 0, 65535, 0,
+  7, 0, 65535, 0,
 };
 
 static const uint16_t ts_parse_table[LARGE_STATE_COUNT][TOKEN_COUNT] = {
   [STATE(0)] = {
     [ts_builtin_sym_end] = ACTIONS(1),
-    [anon_sym_AMP] = ACTIONS(1),
     [anon_sym_LT] = ACTIONS(1),
     [anon_sym_LT_SLASH] = ACTIONS(1),
     [sym_tag_name] = ACTIONS(1),
@@ -147,19 +142,17 @@ static const uint16_t ts_parse_table[LARGE_STATE_COUNT][TOKEN_COUNT] = {
   },
   [STATE(1)] = {
     [ts_builtin_sym_end] = ACTIONS(32770),
-    [anon_sym_AMP] = ACTIONS(32771),
-    [anon_sym_LT] = ACTIONS(4),
-    [anon_sym_LT_SLASH] = ACTIONS(32773),
-    [sym_text] = ACTIONS(32771),
-    [sym_comment] = ACTIONS(32771),
-    [sym_entity] = ACTIONS(32771),
-    [sym__literal] = ACTIONS(32771),
+    [anon_sym_LT] = ACTIONS(3),
+    [anon_sym_LT_SLASH] = ACTIONS(32772),
+    [sym_text] = ACTIONS(32773),
+    [sym_comment] = ACTIONS(32773),
+    [sym_entity] = ACTIONS(32773),
+    [sym__literal] = ACTIONS(32773),
   },
   [STATE(2)] = {
     [ts_builtin_sym_end] = ACTIONS(32774),
-    [anon_sym_AMP] = ACTIONS(32775),
-    [anon_sym_LT] = ACTIONS(4),
-    [anon_sym_LT_SLASH] = ACTIONS(32773),
+    [anon_sym_LT] = ACTIONS(3),
+    [anon_sym_LT_SLASH] = ACTIONS(32772),
     [sym_text] = ACTIONS(32775),
     [sym_comment] = ACTIONS(32775),
     [sym_entity] = ACTIONS(32775),
@@ -167,7 +160,6 @@ static const uint16_t ts_parse_table[LARGE_STATE_COUNT][TOKEN_COUNT] = {
   },
   [STATE(3)] = {
     [ts_builtin_sym_end] = ACTIONS(32776),
-    [anon_sym_AMP] = ACTIONS(32776),
     [anon_sym_LT] = ACTIONS(8),
     [anon_sym_LT_SLASH] = ACTIONS(32776),
     [sym_text] = ACTIONS(32776),
@@ -177,7 +169,6 @@ static const uint16_t ts_parse_table[LARGE_STATE_COUNT][TOKEN_COUNT] = {
   },
   [STATE(4)] = {
     [ts_builtin_sym_end] = ACTIONS(32777),
-    [anon_sym_AMP] = ACTIONS(32777),
     [anon_sym_LT] = ACTIONS(9),
     [anon_sym_LT_SLASH] = ACTIONS(32777),
     [sym_text] = ACTIONS(32777),
@@ -187,7 +178,6 @@ static const uint16_t ts_parse_table[LARGE_STATE_COUNT][TOKEN_COUNT] = {
   },
   [STATE(5)] = {
     [ts_builtin_sym_end] = ACTIONS(32778),
-    [anon_sym_AMP] = ACTIONS(32778),
     [anon_sym_LT] = ACTIONS(10),
     [anon_sym_LT_SLASH] = ACTIONS(32778),
     [sym_text] = ACTIONS(32778),
@@ -197,7 +187,6 @@ static const uint16_t ts_parse_table[LARGE_STATE_COUNT][TOKEN_COUNT] = {
   },
   [STATE(6)] = {
     [ts_builtin_sym_end] = ACTIONS(32779),
-    [anon_sym_AMP] = ACTIONS(32779),
     [anon_sym_LT] = ACTIONS(11),
     [anon_sym_LT_SLASH] = ACTIONS(32779),
     [sym_text] = ACTIONS(32779),
@@ -209,27 +198,27 @@ static const uint16_t ts_parse_table[LARGE_STATE_COUNT][TOKEN_COUNT] = {
 
 static const uint16_t ts_small_parse_table[] = {
   [0] =
-    11, 2, 2, 2, 2, 
+    11, 2, 2, 2, 2,
   [5] =
-    14, 0, 0, 0, 0, 0, 
+    14, 0, 0, 0, 0, 0,
   [11] =
-    36, 24576, 39, 0, 46, 0, 
+    36, 24576, 39, 0, 46, 0,
   [17] =
-    2, 9, 32780, 10, 32781, 
+    2, 8, 32780, 9, 32781,
   [22] =
-    2, 9, 32782, 10, 32781, 
+    2, 8, 32782, 9, 32781,
   [27] =
-    1, 4, 32783, 
+    1, 3, 32783,
   [30] =
-    1, 4, 32784, 
+    1, 3, 32784,
   [33] =
-    1, 0, 32785, 
+    1, 0, 32785,
   [36] =
-    0, 1, 63488, 
+    0, 1, 31744,
   [39] =
-    1, 3, 4, 12, 13, 14, 15, 
+    1, 3, 4, 11, 12, 13, 14,
   [46] =
-    1, 65535, 4, 12, 13, 14, 15, 
+    1, 65535, 4, 11, 12, 13, 14,
 };
 
 static const uint32_t ts_small_parse_table_map[] = {
@@ -249,16 +238,16 @@ static const TSLexerMode ts_lex_modes[] = {
 };
 
 static const uint8_t ts_lex_mode_ids[STATE_COUNT] = {
-  0, 1, 1, 1, 1, 1, 1, 2, 2, 3, 3, 4, 
+  0, 1, 1, 1, 1, 1, 1, 2, 2, 3, 3, 4,
 };
 
 static const uint32_t ts_parse_actions[] = {
   [0] = ACTION_LIST(0),
   [1] = ACTION_LIST(1) | RECOVER(),
   [2] = ACTION_LIST(1) | REDUCE(18),
-  [3] = ACTION_LIST(1) | SHIFT(2),
-  [4] = ACTION_LIST(1) | SHIFT(9),
-  [5] = ACTION_LIST(1) | SHIFT(10),
+  [3] = ACTION_LIST(1) | SHIFT(9),
+  [4] = ACTION_LIST(1) | SHIFT(10),
+  [5] = ACTION_LIST(1) | SHIFT(2),
   [6] = ACTION_LIST(1) | REDUCE(20),
   [7] = ACTION_LIST(1) | SHIFT(3),
   [8] = ACTION_LIST(1) | REDUCE(22),
@@ -279,7 +268,7 @@ static const uint32_t ts_parse_actions[] = {
   [28] = REDUCE_RECORD(sym_end_tag, 3, 0, 0),
 };
 
-#define LANGUAGE_VERSION 0x57420016
+#define LANGUAGE_VERSION 0x57420017
 enum ts_external_scanner_symbol_identifiers {
   ts_external_token_comment = 0,
   ts_external_token_entity = 1,
@@ -297,7 +286,7 @@ static const TSSymbol ts_external_scanner_symbol_map[EXTERNAL_TOKEN_COUNT] = {
 };
 
 static const bool ts_external_scanner_states[] = {
-  0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 
+  0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0,
 };
 
 #ifdef __cplusplus

@@ -13,7 +13,7 @@ bool tree_sitter_html_tokens_external_scanner_scan(void *payload, TSLexer *lexer
         scan_tag_end(lexer);
         return true;
     }
-    if (lexer->lookahead == '&' && valid_symbols[ENTITY]) return scan_text_entity(lexer, ENTITY);
+    if (lexer->lookahead == '&' && valid_symbols[ENTITY]) return scan_entity(lexer, false, ENTITY, LITERAL);
     return lexer->lookahead == '<' && valid_symbols[COMMENT] && scan_markup(lexer);
 }
 

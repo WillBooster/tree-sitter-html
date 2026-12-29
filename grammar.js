@@ -11,6 +11,8 @@
 module.exports = grammar({
   name: 'html',
 
+  inline: $ => [$._node],
+
   extras: $ => [
     /\s+/,
   ],
@@ -57,7 +59,6 @@ module.exports = grammar({
       $.comment,
       $.entity,
       $.text,
-      alias('&', $.text),
       $.element,
       $.void_element,
       $.script_element,

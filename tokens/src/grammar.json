@@ -39,15 +39,6 @@
             },
             "named": true,
             "value": "text"
-          },
-          {
-            "type": "ALIAS",
-            "content": {
-              "type": "STRING",
-              "value": "&"
-            },
-            "named": true,
-            "value": "text"
           }
         ]
       }

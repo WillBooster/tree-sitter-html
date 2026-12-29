@@ -76,15 +76,6 @@
           "name": "text"
         },
         {
-          "type": "ALIAS",
-          "content": {
-            "type": "STRING",
-            "value": "&"
-          },
-          "named": true,
-          "value": "text"
-        },
-        {
           "type": "SYMBOL",
           "name": "element"
         },
@@ -777,7 +768,9 @@
       "name": "_end_tag_close"
     }
   ],
-  "inline": [],
+  "inline": [
+    "_node"
+  ],
   "supertypes": [],
   "reserved": {}
 }

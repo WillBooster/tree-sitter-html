@@ -37,17 +37,10 @@ static bool is_extended_name(const char *name, unsigned length);
 static bool html_entity_alpha(int32_t character);
 static bool html_entity_digit(int32_t character, bool hexadecimal);
 
-static bool scan_attribute_entity(TSLexer *lexer, TSSymbol symbol, TSSymbol ampersand) {
+static bool scan_entity(TSLexer *lexer, bool attribute, TSSymbol symbol, TSSymbol ampersand) {
     lexer->advance(lexer, false);
     lexer->mark_end(lexer);
-    lexer->result_symbol = scan_character_reference(lexer, true) ? symbol : ampersand;
-    return true;
-}
-
-static bool scan_text_entity(TSLexer *lexer, TSSymbol symbol) {
-    lexer->advance(lexer, false);
-    if (!scan_character_reference(lexer, false)) return false;
-    lexer->result_symbol = symbol;
+    lexer->result_symbol = scan_character_reference(lexer, attribute) ? symbol : ampersand;
     return true;
 }
 
