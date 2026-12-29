@@ -24,6 +24,7 @@ jobs:
       # Include new untracked generated files, which git diff would otherwise miss.
       - run: git add --intent-to-add -- src/ tokens/src/ && git diff --exit-code -- src/ tokens/src/
       - run: bun run test/ci
+      - run: cargo test --locked --test native
   # Runs the parser under libFuzzer with AddressSanitizer and UndefinedBehaviorSanitizer, seeded with the
   # input of each corpus case. A grammar change alters which tokens the scanner is asked for, so it runs
   # on every change, not only on scanner changes. The parser runs on WillBooster/tree-sitter at the
