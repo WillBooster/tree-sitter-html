@@ -370,7 +370,7 @@
     "named": false
   },
   {
-    "type": "<!",
+    "type": "<!doctype",
     "named": false
   },
   {
@@ -392,10 +392,6 @@
   {
     "type": "comment",
     "named": true
-  },
-  {
-    "type": "doctype",
-    "named": false
   },
   {
     "type": "doctype_value",

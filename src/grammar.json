@@ -14,16 +14,7 @@
       "members": [
         {
           "type": "STRING",
-          "value": "<!"
-        },
-        {
-          "type": "ALIAS",
-          "content": {
-            "type": "SYMBOL",
-            "name": "_doctype"
-          },
-          "named": false,
-          "value": "doctype"
+          "value": "<!doctype"
         },
         {
           "type": "SYMBOL",
@@ -34,10 +25,6 @@
           "value": ">"
         }
       ]
-    },
-    "_doctype": {
-      "type": "PATTERN",
-      "value": "[Dd][Oo][Cc][Tt][Yy][Pp][Ee]"
     },
     "doctype_value": {
       "type": "PATTERN",
@@ -519,52 +506,25 @@
       "value": "[^>/\\s][^>/=\\s]*"
     },
     "unquoted_attribute_value": {
-      "type": "SEQ",
-      "members": [
-        {
-          "type": "CHOICE",
-          "members": [
-            {
-              "type": "ALIAS",
-              "content": {
-                "type": "SYMBOL",
-                "name": "_unquoted_attribute_entity"
-              },
-              "named": true,
-              "value": "entity"
-            },
-            {
-              "type": "PATTERN",
-              "value": "[^>\"'\\s&][^>\\s&]*"
-            },
-            {
+      "type": "REPEAT1",
+      "content": {
+        "type": "CHOICE",
+        "members": [
+          {
+            "type": "ALIAS",
+            "content": {
               "type": "SYMBOL",
-              "name": "_attribute_fragment"
-            }
-          ]
-        },
-        {
-          "type": "REPEAT",
-          "content": {
-            "type": "CHOICE",
-            "members": [
-              {
-                "type": "ALIAS",
-                "content": {
-                  "type": "SYMBOL",
-                  "name": "_attribute_entity"
-                },
-                "named": true,
-                "value": "entity"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "_attribute_fragment"
-              }
-            ]
+              "name": "_attribute_entity"
+            },
+            "named": true,
+            "value": "entity"
+          },
+          {
+            "type": "SYMBOL",
+            "name": "_attribute_fragment"
           }
-        }
-      ]
+        ]
+      }
     },
     "singlequoted_attribute_value": {
       "type": "SEQ",
@@ -745,10 +705,6 @@
     },
     {
       "type": "SYMBOL",
-      "name": "_unquoted_attribute_entity"
-    },
-    {
-      "type": "SYMBOL",
       "name": "_attribute_fragment"
     },
     {
@@ -766,6 +722,10 @@
     {
       "type": "SYMBOL",
       "name": "_end_tag_close"
+    },
+    {
+      "type": "STRING",
+      "value": "<!doctype"
     }
   ],
   "inline": [

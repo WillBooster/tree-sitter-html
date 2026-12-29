@@ -244,31 +244,25 @@ static const uint8_t ts_lex_mode_ids[STATE_COUNT] = {
 static const uint32_t ts_parse_actions[] = {
   [0] = ACTION_LIST(0),
   [1] = ACTION_LIST(1) | RECOVER(),
-  [2] = ACTION_LIST(1) | REDUCE(18),
+  [2] = ACTION_LIST(1) | REDUCE_INLINE(sym_document, 0, 0),
   [3] = ACTION_LIST(1) | SHIFT(9),
   [4] = ACTION_LIST(1) | SHIFT(10),
   [5] = ACTION_LIST(1) | SHIFT(2),
-  [6] = ACTION_LIST(1) | REDUCE(20),
+  [6] = ACTION_LIST(1) | REDUCE_INLINE(sym_document, 1, 0),
   [7] = ACTION_LIST(1) | SHIFT(3),
-  [8] = ACTION_LIST(1) | REDUCE(22),
-  [9] = ACTION_LIST(1) | REDUCE(24),
-  [10] = ACTION_LIST(1) | REDUCE(26),
-  [11] = ACTION_LIST(1) | REDUCE(28),
+  [8] = ACTION_LIST(1) | REDUCE_INLINE(aux_sym_document_repeat1, 2, 0),
+  [9] = ACTION_LIST(1) | REDUCE_INLINE(sym_start_tag, 3, 0),
+  [10] = ACTION_LIST(1) | REDUCE_INLINE(sym_incomplete_tag, 3, 0),
+  [11] = ACTION_LIST(1) | REDUCE_INLINE(sym_end_tag, 3, 0),
   [12] = ACTION_LIST(1) | SHIFT(4),
   [13] = ACTION_LIST(1) | SHIFT(5),
   [14] = ACTION_LIST(1) | SHIFT(6),
   [15] = ACTION_LIST(1) | SHIFT(7),
   [16] = ACTION_LIST(1) | SHIFT(8),
   [17] = ACTION_LIST(1) | ACCEPT_INPUT(),
-  [18] = REDUCE_RECORD(sym_document, 0, 0, 0),
-  [20] = REDUCE_RECORD(sym_document, 1, 0, 0),
-  [22] = REDUCE_RECORD(aux_sym_document_repeat1, 2, 0, 0),
-  [24] = REDUCE_RECORD(sym_start_tag, 3, 0, 0),
-  [26] = REDUCE_RECORD(sym_incomplete_tag, 3, 0, 0),
-  [28] = REDUCE_RECORD(sym_end_tag, 3, 0, 0),
 };
 
-#define LANGUAGE_VERSION 0x57420017
+#define LANGUAGE_VERSION 0x57420018
 enum ts_external_scanner_symbol_identifiers {
   ts_external_token_comment = 0,
   ts_external_token_entity = 1,
