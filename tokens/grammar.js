@@ -20,7 +20,6 @@ module.exports = grammar({
       $.entity,
       $.text,
       alias($._literal, $.text),
-      alias('&', $.text),
     )),
 
     start_tag: $ => seq('<', $.tag_name, $._tag_end),

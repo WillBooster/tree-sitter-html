@@ -36,6 +36,16 @@ test('keeps quoted markup and attribute references inside both kinds of tag', ()
   ]);
 });
 
+test('leaves failed character reference lookahead for the next token', () => {
+  expect(tokens('&unknown&#x&amp;')).toEqual([
+    ['text', '&'],
+    ['text', 'unknown'],
+    ['text', '&'],
+    ['text', '#x'],
+    ['entity', '&amp;'],
+  ]);
+});
+
 test('distinguishes comparisons and trailing delimiters from ignored markup', () => {
   expect(tokens('1 < 2<!-- a > b --><!doctype html><?x?></>3</')).toEqual([
     ['text', '1 '],

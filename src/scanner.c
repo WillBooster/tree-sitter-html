@@ -552,7 +552,7 @@ static bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid_symbols) {
     ElementTextMode mode = in_content ? element_text_mode(scanner) : ELEMENT_TEXT_NONE;
     if (valid_symbols[TEXT_ENTITY] && in_content && lexer->lookahead == '&' &&
         (mode == ELEMENT_TEXT_NONE || mode == ELEMENT_TEXT_RCDATA)) {
-        return scan_text_entity(lexer, TEXT_ENTITY);
+        return scan_entity(lexer, false, TEXT_ENTITY, ELEMENT_TEXT);
     }
 
     if (valid_symbols[ELEMENT_TEXT] && mode != ELEMENT_TEXT_NONE) {
@@ -585,7 +585,7 @@ static bool scan_tag_syntax(Scanner *scanner, TSLexer *lexer, const bool *valid_
         skip(lexer);
     }
     if (valid_symbols[UNQUOTED_ATTRIBUTE_ENTITY] && !accepts_start_tag(valid_symbols) && lexer->lookahead == '&') {
-        return scan_attribute_entity(lexer, UNQUOTED_ATTRIBUTE_ENTITY, ATTRIBUTE_FRAGMENT);
+        return scan_entity(lexer, true, UNQUOTED_ATTRIBUTE_ENTITY, ATTRIBUTE_FRAGMENT);
     }
 
     if (valid_symbols[EMPTY_ATTRIBUTE_VALUE] && !valid_start_tag && lexer->lookahead == '>') {
@@ -670,7 +670,7 @@ static bool scan_contiguous_attribute_content(TSLexer *lexer, const bool *valid_
         return scan_unquoted_attribute_fragment(lexer);
     }
     return valid_symbols[ATTRIBUTE_ENTITY] && lexer->lookahead == '&' &&
-           scan_attribute_entity(lexer, ATTRIBUTE_ENTITY, ATTRIBUTE_FRAGMENT);
+           scan_entity(lexer, true, ATTRIBUTE_ENTITY, ATTRIBUTE_FRAGMENT);
 }
 
 static bool scan_unquoted_attribute_fragment(TSLexer *lexer) {
