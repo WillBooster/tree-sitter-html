@@ -3,16 +3,13 @@ import { expect, test } from 'vitest';
 
 import { testWasmBuild } from '../helpers/wasmBuild.js';
 
+// Ten times the input should cost about ten times as much. Allow noise up to roughly n^1.25.
+const MaxTimeRatio = 18;
+const Samples = 5;
+
 await Parser.init();
 const parser = new Parser().setLanguage(await Language.load(testWasmBuild('html')));
 
-// Consumers parse files being edited, so recovering from many errors must stay linear: ten times the lines take about
-// ten times as long, against a hundred times for quadratic recovery. The ratio catches a cost that grows faster than
-// the input even on a slow CI runner. The parses are timed in the CPU time of the thread that runs them: wall-clock
-// time is inflated unevenly by the test files running alongside, and the process's CPU time also counts the engine's
-// background threads, which compile the Wasm build and collect garbage during the parses. 2,000 and 20,000 lines are
-// measured in batches after warm-up parses and in alternation, each keeping its fastest run. Their ratio is about 10
-// locally, and 18 leaves a margin over that while failing for growth faster than about n^1.25.
 test('recovers from an error on each line in linear time', { timeout: 60_000 }, () => {
   expectLinearParseTime('<p a=\n'.repeat(2000), '<p a=\n'.repeat(20_000), true);
 });
@@ -99,18 +96,22 @@ function longAncestorClose(count: number): string {
 function expectLinearParseTime(small: string, large: string, hasError: boolean): void {
   parseCpuTime(large, hasError);
   parseCpuTime(large, hasError);
+  // Interleave the sizes so a change in runner speed can affect both minima. A faster small
+  // sample can expose a regression, but another large sample can only improve a passing ratio.
   let smallFastest = Infinity;
   let largeFastest = Infinity;
-  for (let run = 0; run < 5; run++) {
+  for (let run = 0; run < Samples; run++) {
     smallFastest = Math.min(smallFastest, parseCpuTime(small, hasError));
-    largeFastest = Math.min(largeFastest, parseCpuTime(large, hasError));
+    if (largeFastest / smallFastest >= MaxTimeRatio) {
+      largeFastest = Math.min(largeFastest, parseCpuTime(large, hasError));
+    }
   }
-  expect(largeFastest / smallFastest).toBeLessThan(18);
+  expect(largeFastest / smallFastest).toBeLessThan(MaxTimeRatio);
 }
 
 function parseCpuTime(source: string, expectedError: boolean): number {
-  // Linux CPU accounting can be too coarse for a single short parse. Average a batch spanning
-  // at least 20 ms of thread CPU time so a quantized minimum cannot dominate the scaling ratio.
+  // Thread CPU time excludes other tests and background Wasm compilation. Linux accounting can be
+  // too coarse for a single short parse, so average at least 20 ms to avoid a quantized minimum.
   let errorsMatch = true;
   const start = process.threadCpuUsage();
   let completed = 0;
