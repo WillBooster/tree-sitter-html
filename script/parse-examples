@@ -7,30 +7,23 @@ if [[ ${1-} == --check ]]; then
   check=true
 fi
 
-# Each example repository is pinned to a commit so that the list of failures changes only with the grammar.
-# Moving a pin requires running this script without --check to update the list. The checkouts under
-# examples/ belong to this script: local changes there are discarded so that the pinned files are parsed.
-# The hosts occasionally answer with a server error, so each fetch is retried in place.
-# Optional paths limit blob downloads and the checkout to the selected sources.
+# The checkouts under examples/ belong to this script. It discards local changes to parse the pinned files.
 clone() {
   local dir=examples/$1 url=$2 commit=$3
   shift 3
+  if [[ $# -eq 0 ]]; then
+    set -- '*.html' '*.htm'
+  fi
   if [[ $(git -C "$dir" rev-parse HEAD 2> /dev/null) != "$commit" ||
     $(git -C "$dir" sparse-checkout list 2> /dev/null) != "$(printf '%s\n' "$@")" ]]; then
     if [[ ! -d $dir/.git ]]; then
       rm -rf "$dir"
       git init -q "$dir"
     fi
-    if [[ $# -gt 0 ]]; then
-      git -C "$dir" config remote.origin.url "$url"
-    fi
+    git -C "$dir" config remote.origin.url "$url"
     local attempt
     for attempt in 1 2 3 4; do
-      if [[ $# -eq 0 ]]; then
-        git -C "$dir" sparse-checkout disable &&
-          git -C "$dir" fetch -q --depth=1 "$url" "$commit" &&
-          git -C "$dir" checkout -q -f --detach "$commit" && break
-      elif git -C "$dir" sparse-checkout set --no-cone -- "$@" &&
+      if git -C "$dir" sparse-checkout set --no-cone -- "$@" &&
         git -C "$dir" fetch -q --depth=1 --filter=blob:none origin "$commit" &&
         git -C "$dir" checkout -q -f --detach "$commit"; then
         break
@@ -92,9 +85,7 @@ if ! script/tree-sitter parse --grammar-path tokens -q -s --time --timeout 30000
 fi
 grep '^Total parses' "$output"
 
-# The CLI exits non-zero whenever a file fails, so the output decides success. `--time` makes it print
-# a line for each file, including files that exceed `--timeout` (30 s), which bounds a runaway parse. The largest
-# file, the 3 MB ECMAScript specification, takes well under a second alone and longer beside the other tests.
+# The CLI exits non-zero on expected failures too. --time includes timed-out files in its report.
 script/tree-sitter parse --grammar-path . -q -s --time --timeout 30000000 \
   --paths "$files" > "$output" || true
 if ! grep -q '^Total parses' "$output"; then
@@ -102,7 +93,6 @@ if ! grep -q '^Total parses' "$output"; then
   exit 1
 fi
 grep '^Total parses' "$output"
-# A timeout depends on the machine, so it is no expected failure.
 if grep -q 'timed out' "$output"; then
   echo 'These files exceeded the parse timeout; known-failures.txt is left unchanged:' >&2
   awk '/timed out/{print $1}' "$output" >&2
