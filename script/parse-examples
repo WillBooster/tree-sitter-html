@@ -40,7 +40,6 @@ clone() {
 }
 
 cd "$(dirname "$0")/.."
-export TREE_SITTER_LIBDIR=$PWD/.tmp/tree-sitter-lib
 
 clone bootstrap https://github.com/twbs/bootstrap 25aa8cc0b32f0d1a54be575347e6d84b70b1acd7
 clone dom-examples https://github.com/mdn/dom-examples f49fdb84422425b24c716d1eeaf8d408b9d7f710
