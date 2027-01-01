@@ -262,7 +262,7 @@ static const uint32_t ts_parse_actions[] = {
   [17] = ACTION_LIST(1) | ACCEPT_INPUT(),
 };
 
-#define LANGUAGE_VERSION 0x57420018
+#define LANGUAGE_VERSION 0x57420019
 enum ts_external_scanner_symbol_identifiers {
   ts_external_token_comment = 0,
   ts_external_token_entity = 1,
